@@ -1,0 +1,38 @@
+# Green Screen Trip
+
+A psychedelic visualizer for live music streams that reacts to sound. It's a single HTML file with no build step and no dependencies apart from Google Fonts.
+
+## Scenes and looks
+- **Four scenes:** Mandala (a kaleidoscope with a spectrum ring), Tunnel, Spiral and Melt.
+- **Five colour sets.**
+- **Reacts to the music:** the bass drives the pulsing and zoom, the mids drive the warping and the highs make it shimmer. Each beat shifts the colours, and it can switch to the next scene every 32 beats.
+
+## Output modes
+- **Green screen / Blue screen:** the visuals are drawn over pure `#00ff00` or `#0000ff` so you can key that colour out in OBS. Green (or blue) is removed from the visuals' own colours so the keyer won't cut holes in them. Pick where the visuals go: **Frame** (around the edges), **Halo** (a ring around you in the centre) or **Cutout** (a pattern across the screen).
+- **Full picture:** the visuals fill the screen, for use as a background behind a keyed camera.
+
+## Sound sources
+- **Live input:** a microphone or audio interface, chosen from a device list.
+- **Tab audio:** sound from another browser tab.
+- **Song file:** pick one or drag it in.
+- **Demo beat:** a built-in beat at 124 bpm.
+
+## Going live
+1. Open `index.html` in Chrome. Live input and tab audio need the file opened directly, not embedded in another page.
+2. Press **Live input** and pick your audio interface.
+3. Choose a scene and an output mode, then press **F** for fullscreen. The controls fade out while sound is coming in; move the mouse to bring them back.
+4. In OBS, add a **Window Capture** of the Chrome window.
+   - Green screen or Blue screen mode: put it above your camera and add a **Chroma Key** filter set to that colour.
+   - Full picture mode: put it below your camera instead.
+
+## Keys
+| Key | Action |
+| --- | --- |
+| 1–4 | Switch scene |
+| C | Next colour set |
+| O | Next output mode |
+| H | Hide or show the controls |
+| F | Fullscreen |
+| Space | Play or pause a song file |
+
+If the visuals barely move, raise **Sensitivity**. If your computer struggles while streaming, lower **Resolution** to about 60%.
