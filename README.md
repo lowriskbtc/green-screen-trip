@@ -18,6 +18,8 @@ A psychedelic visualizer for live music streams that reacts to sound. It's a sin
 - **Demo beat:** a built-in beat at 124 bpm.
 
 ## Going live
+
+For a step-by-step Mac and OBS walkthrough, including how to test privately before going live, see [TESTING.md](TESTING.md).
 1. Open `index.html` in Chrome. Live input and tab audio need the file opened directly, not embedded in another page.
 2. Press **Live input** and pick your audio interface.
 3. Choose a scene and an output mode, then press **F** for fullscreen. The controls fade out while sound is coming in; move the mouse to bring them back.
