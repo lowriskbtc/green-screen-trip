@@ -9,7 +9,7 @@ Nothing here goes live. OBS only sends to YouTube when you click **Start Streami
 
 ## 2. Check that the visuals move
 - Click **Demo beat**. You should hear a beat and see the visuals pulse with it.
-- Try scenes **1–7** (Fractal is 5, Coral is 6, Portal is 7, Circuit is 8), press **M** to change the mirror, press **C** to change the colours, and press **O** to switch between Full picture, Green screen and Blue screen.
+- Try scenes **1–8** (Fractal is 5, Coral is 6, Portal is 7, Circuit is 8), press **M** to change the mirror, press **C** to change the colours, and press **O** to switch between Full picture, Green screen and Blue screen.
 - Click **Demo beat** again to stop it.
 
 ## 3. Connect your audio interface
@@ -30,7 +30,39 @@ Nothing here goes live. OBS only sends to YouTube when you click **Start Streami
 - In the visualizer, choose **Output → Green screen**, then pick a shape: **Frame** puts the visuals around the edges and **Halo** puts a ring around you.
 - In OBS, put this source **above** your camera, then right-click it → **Filters → + → Chroma Key**, with **Key Color Type** set to **Green**. The green should disappear and leave only the visuals over your camera.
 - If your own green screen is also green, you can use **Blue screen** in the visualizer instead and key **Blue** on this source.
-- Or use **Full picture** mode instead, place the source **below** your camera, and key your real green screen out of the camera. The visuals then become your background.
+- Or put the visuals **behind** you instead: see section 5a.
+
+## 5a. Visuals behind you (with a real green screen)
+
+If there's a green screen behind you, the visuals can replace it. You, your keyboard and anything else that isn't green stay in front.
+
+### Setup
+1. In the visualizer, set **Output** to **Full picture**. The visuals fill the window with no green of their own.
+2. In OBS, order the sources so the camera is on top of the visualizer:
+   ```
+   Camera        ← top
+   Visualizer    ← bottom (the Chrome window capture)
+   ```
+3. Put the **Chroma Key** filter on the **camera**, not on the visualizer: right-click the camera → **Filters** → **+** → **Chroma Key**, with **Key Color Type** set to **Green**.
+4. In the filter, raise **Similarity** until all the green is gone, then raise **Smoothness** a little to soften your edges. Stop as soon as your hair or shoulders start to go see-through.
+
+### Getting a clean key
+- **Light the green screen evenly.** Shadows and creases on it are the main reason keys look patchy. A light or two aimed at the screen itself (not at you) helps a lot.
+- **Keep some distance from the screen.** A metre or more stops green light bouncing onto your shoulders and hair. If you still see green fringes, raise **Key Color Spill Reduction** in the filter.
+- **No green on you or your gear.** A green shirt, green lights on the keyboard, or green stickers will turn see-through and the visuals will show through them.
+- **Shiny things reflect green.** Glossy keyboard surfaces, glasses and metal can pick up the screen's colour. If spots flicker through, raise **Similarity** a little, or tilt the reflective thing slightly.
+- **Check from your playing position.** Sit or stand exactly as you will on stream, play for a minute, and watch the preview. Arms and hands moving over the keyboard are where problems show up.
+
+### Make yourself stand out
+- Busy visuals right behind someone can be hard to watch. For a backdrop, lower **Glow** and **Trails** a bit, or pick a calmer scene like **Melt** or **Portal**.
+- Colours that contrast with your clothes and skin separate you best. Try a few with **C**.
+- Turn **Mirror** off if the symmetry pattern lines up oddly with your body.
+
+### Visuals in front and behind
+- Open the visualizer in a **second Chrome window**, set to **Green screen** mode with **Frame** or **Halo**.
+- Add that window to OBS **above** the camera, with its own **Chroma Key** filter (green).
+- Keep the first window in **Full picture** below the camera, so the visuals surround you as well as sitting behind you.
+- Two windows is twice the work for the Mac, so leave auto resolution on in both, and use a light scene (Mandala, Spiral or Portal) for one of them.
 
 ## 5b. Vertical video (Shorts, TikTok, Reels)
 - In the visualizer, set **Canvas** to **9:16** (or press **V**). The visuals become a tall strip in the middle of the window.
