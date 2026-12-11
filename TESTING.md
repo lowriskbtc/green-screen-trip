@@ -86,6 +86,7 @@ If there's a green screen behind you, the visuals can replace it. You, your keyb
 - **Choppy, or the Mac runs hot:** leave **Lower resolution automatically if it stutters** on, or lower the **Resolution** slider yourself. The line under it shows the current render size.
 - **Want it sharper:** turn auto off and set **Resolution** to 100%, then check OBS for dropped frames. Fractal, Coral and Circuit are the heaviest scenes, so test each on its own.
 - **Too smeary or too bright:** lower **Trails** or **Glow**.
+- **Scene changes feel too slow or too fast:** adjust **Transition** (0 is an instant cut). Both scenes render during a transition, so a heavy-to-heavy change (Fractal ↔ Coral ↔ Circuit) is the moment most likely to stutter.
 - **Visuals late compared to the sound:** add a **Render Delay** filter to the camera source and nudge it until they line up.
 
 ### Optional: a full dry run on YouTube that nobody sees
