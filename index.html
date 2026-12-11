@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Green Screen Trip</title>
-<meta name="claude:search" content="A psychedelic, audio-reactive music visualizer that draws a raymarched 3D fractal tunnel with neon edges, kaleidoscope mandalas, warp tunnels, hypnotic spirals and liquid melt patterns that pulse with a song's bass, mids and highs. It can paint the visuals over a pure chroma-key green or blue background so a streamer or musician can key them over their camera, or fill the whole frame as a backdrop. Made for live music streams: in a local copy it listens to a microphone or audio interface, or to tab audio; it can also play a song file or a built-in demo beat. Similar to Winamp-style visualizers and VJ software.">
+<meta name="claude:search" content="A psychedelic, audio-reactive music visualizer that draws raymarched 3D fractal tunnels (neon blocks or iridescent coral bubbles), kaleidoscope mandalas, warp tunnels, hypnotic spirals and liquid melt patterns that pulse with a song's bass, mids and highs. It can paint the visuals over a pure chroma-key green or blue background so a streamer or musician can key them over their camera, or fill the whole frame as a backdrop, in landscape or vertical 9:16 for Shorts. Made for live music streams: in a local copy it listens to a microphone or audio interface, or to tab audio; it can also play a song file or a built-in demo beat. Similar to Winamp-style visualizers and VJ software.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Syne:wght@700;800&family=Manrope:wght@400;600;700&display=swap">
 <style>
@@ -18,7 +18,7 @@
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%;margin:0}
 body{background:#00ff00;color:var(--ink);font:15px/1.45 Manrope,system-ui,sans-serif;overflow:hidden}
-canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
+canvas{position:fixed;left:0;top:0;width:100%;height:100%;display:block}
 #ui{position:fixed;left:16px;bottom:16px;width:340px;max-height:calc(100% - 32px);overflow:auto;background:var(--deck);border:1px solid var(--line);border-radius:16px;padding:16px;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);transition:opacity .4s,transform .4s;z-index:2}
 body.idle #ui,body.pinned #ui{opacity:0;transform:translateY(12px);pointer-events:none}
 body.idle{cursor:none}
@@ -91,6 +91,8 @@ body.dragging #drop{display:grid}
   <div class="chips" id="pals"></div>
   <div class="lab">Output</div>
   <div class="seg" id="outs" style="--n:3"></div>
+  <div class="lab">Canvas</div>
+  <div class="seg" id="aspects" style="--n:3"></div>
   <div class="lab" id="shapeLab">Shape on the key colour</div>
   <div class="seg" id="shapes" style="--n:3"></div>
   <div class="sl"><label for="sens">Sensitivity</label><input id="sens" type="range" min="0.3" max="3" step="0.05"><output id="sensV"></output></div>
@@ -98,7 +100,7 @@ body.dragging #drop{display:grid}
   <div class="sl"><label for="qual">Resolution</label><input id="qual" type="range" min="0.35" max="1" step="0.05"><output id="qualV"></output></div>
   <label class="chk"><input id="auto" type="checkbox"> Switch scenes every 32 beats</label>
   <div class="row" style="margin-top:12px"><button id="fsBtn">Fullscreen</button></div>
-  <p class="help"><kbd>1</kbd>–<kbd>5</kbd> scenes · <kbd>M</kbd> mirror · <kbd>C</kbd> colours · <kbd>O</kbd> output · <kbd>H</kbd> hide · <kbd>F</kbd> fullscreen · <kbd>Space</kbd> play/pause. Controls fade while music plays; move the mouse to bring them back. For a live stream: press Live input and pick his audio interface, go fullscreen, then in OBS add a Window Capture of this browser with a Chroma Key filter (green or blue), layered above the camera. Full picture mode goes below the camera instead.</p>
+  <p class="help"><kbd>1</kbd>–<kbd>6</kbd> scenes · <kbd>M</kbd> mirror · <kbd>V</kbd> canvas · <kbd>C</kbd> colours · <kbd>O</kbd> output · <kbd>H</kbd> hide · <kbd>F</kbd> fullscreen · <kbd>Space</kbd> play/pause. Controls fade while music plays; move the mouse to bring them back. For a live stream: press Live input and pick his audio interface, go fullscreen, then in OBS add a Window Capture of this browser with a Chroma Key filter (green or blue), layered above the camera. Full picture mode goes below the camera instead.</p>
 </aside>
 <div id="toast" role="status"></div>
 <div id="drop">Drop a song to play it</div>
@@ -203,9 +205,48 @@ vec3 fra(vec2 p){
   c+=g*.004*pal(t*.08+.3)*(.5+B);
   return c+core*.025/(length(p)+.05);
 }
+vec4 ORB;
+float cmap(vec3 p){
+  p.xy*=rot(p.z*.05);
+  vec3 q=p+vec3(.31,.83,0.);float sc=1.,k0=1.12+M*.18+BT*.05;
+  ORB=vec4(1e3);
+  for(int i=0;i<7;i++){
+    q=-1.+2.*fract(.5*q+.5);
+    float r2=dot(q,q);
+    ORB=min(ORB,vec4(abs(q),r2));
+    float k=k0/r2;q*=k;sc*=k;
+  }
+  return max(.25*abs(q.y)/sc,.42+B*.18-length(p.xy));
+}
+vec3 cor(vec2 p){
+  vec3 ro=vec3(0.,0.,T*.9);
+  vec3 rd=normalize(vec3(p*(1.+B*.3),1.));
+  rd.xy*=rot(-T*.1);
+  float t=.05,g=0.,st=0.;
+  for(int i=0;i<90;i++){
+    float d=cmap(ro+rd*t);
+    g+=exp(-d*80.);st+=1.;
+    if(d<.0008*t||t>10.)break;
+    t+=d*.8;
+  }
+  float ao=1.-st/90.;
+  vec3 pos=ro+rd*t;
+  cmap(pos);vec4 o=ORB;
+  vec2 e=vec2(.002,-.002);
+  vec3 nr=normalize(e.xyy*cmap(pos+e.xyy)+e.yyx*cmap(pos+e.yyx)+e.yxy*cmap(pos+e.yxy)+e.xxx*cmap(pos+e.xxx));
+  float rim=pow(1.-abs(dot(nr,rd)),3.);
+  float dif=.2+.8*max(dot(nr,normalize(vec3(-.3,.7,-1.))),0.);
+  vec3 base=pal(o.w*1.6+o.x*.5+pos.z*.03+T*.02)*dif*ao;
+  vec3 irid=pal(o.y*2.+rim+.45)*rim*(1.3+H*1.5+BT*1.5);
+  float fo=exp(-t*.3);
+  vec3 core=pal(.15+T*.04)*(.3+B*.6+BT*.4);
+  vec3 c=mix(core,base+irid,fo);
+  c+=g*.003*pal(t*.1+.6)*(.5+B);
+  return c+core*.02/(length(p)+.05);
+}
 void main(){
   vec2 p=(gl_FragCoord.xy-.5*R)/R.y;
-  vec3 c=SC<.5?kal(p):SC<1.5?tun(p):SC<2.5?spi(p):SC<3.5?melt(p):fra(p);
+  vec3 c=SC<.5?kal(p):SC<1.5?tun(p):SC<2.5?spi(p):SC<3.5?melt(p):SC<4.5?fra(p):cor(p);
   gl_FragColor=vec4(clamp(c,0.,1.),1.);
 }
 </script>
@@ -262,7 +303,8 @@ void main(){
 <script>
 {
 const $=id=>document.getElementById(id);
-const SCENES=['Mandala','Tunnel','Spiral','Melt','Fractal'];
+const SCENES=['Mandala','Tunnel','Spiral','Melt','Fractal','Coral'];
+const ASPECTS=['Fill window','16:9','9:16'];
 const MIRRORS=['Off','Mirror','Quad'];
 const OUTS=['Full picture','Green screen','Blue screen'];
 const SHAPES=['Frame','Halo','Cutout'];
@@ -274,7 +316,7 @@ const PALS=[
   {n:'Full spectrum',a:[.5,.5,.5],b:[.5,.5,.5],c:[1,1,1],d:[0,.33,.67]}
 ];
 const KEY='gst-v1';
-let S={scene:4,trails:.5,glow:.7,mirror:1,pal:0,out:1,shape:0,sens:1.2,speed:1,qual:.85,auto:true};
+let S={aspect:0,scene:4,trails:.5,glow:.7,mirror:1,pal:0,out:1,shape:0,sens:1.2,speed:1,qual:.85,auto:true};
 try{Object.assign(S,JSON.parse(localStorage.getItem(KEY)||'{}'))}catch(e){}
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
 
@@ -309,7 +351,11 @@ if(gl){
   for(let i=0;i<3;i++){const t=gl.createTexture(),f=gl.createFramebuffer();FB.push({t,f})}
   FB.size=(w,h)=>FB.forEach(o=>{gl.bindTexture(gl.TEXTURE_2D,o.t);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,w,h,0,gl.RGBA,gl.UNSIGNED_BYTE,null);tp();gl.bindFramebuffer(gl.FRAMEBUFFER,o.f);gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,o.t,0);gl.clearColor(0,0,0,1);gl.clear(gl.COLOR_BUFFER_BIT)});
 }
-const resize=()=>{cv.width=Math.max(2,Math.round(innerWidth*S.qual));cv.height=Math.max(2,Math.round(innerHeight*S.qual));if(gl){FB.size(cv.width,cv.height);gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.viewport(0,0,cv.width,cv.height)}};
+const resize=()=>{
+  let W=innerWidth,H=innerHeight,w=W,h=H;
+  if(S.aspect){const ar=S.aspect===1?16/9:9/16;w=Math.min(W,H*ar);h=w/ar}
+  Object.assign(cv.style,{width:w+'px',height:h+'px',left:(W-w)/2+'px',top:(H-h)/2+'px'});
+  cv.width=Math.max(2,Math.round(w*S.qual));cv.height=Math.max(2,Math.round(h*S.qual));if(gl){FB.size(cv.width,cv.height);gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.viewport(0,0,cv.width,cv.height)}};
 const ro=new ResizeObserver(resize);ro.observe(document.body);
 
 /* ---------- Audio ---------- */
@@ -406,11 +452,12 @@ const cosPal=(p,t)=>[0,1,2].map(i=>Math.round(255*Math.min(1,Math.max(0,p.a[i]+p
 $('scenes').innerHTML=SCENES.map((s,i)=>`<button data-i="${i}">${s}</button>`).join('');
 $('outs').innerHTML=OUTS.map((s,i)=>`<button data-i="${i}">${s}</button>`).join('');
 $('mirrors').innerHTML=MIRRORS.map((s,i)=>`<button data-i="${i}">${s}</button>`).join('');
+$('aspects').innerHTML=ASPECTS.map((s,i)=>`<button data-i="${i}">${s}</button>`).join('');
 $('shapes').innerHTML=SHAPES.map((s,i)=>`<button data-i="${i}">${s}</button>`).join('');
 $('pals').innerHTML=PALS.map((p,i)=>`<button data-i="${i}" title="${p.n}" aria-label="${p.n}" style="background:linear-gradient(90deg,${[0,.2,.4,.6,.8].map(t=>'rgb('+cosPal(p,t)+')').join(',')})"></button>`).join('');
 const sync=()=>{
   const mark=(id,v)=>[...$(id).children].forEach((b,i)=>b.classList.toggle('on',i===v));
-  mark('scenes',S.scene);mark('mirrors',S.mirror);mark('outs',S.out);mark('shapes',S.shape);mark('pals',S.pal);
+  mark('scenes',S.scene);mark('aspects',S.aspect);mark('mirrors',S.mirror);mark('outs',S.out);mark('shapes',S.shape);mark('pals',S.pal);
   $('palName').textContent='· '+PALS[S.pal].n;
   const keyed=S.out>0;$('shapes').style.opacity=keyed?1:.4;[...$('shapes').children].forEach(b=>b.disabled=!keyed);
   document.body.style.background=S.out===2?'#0000ff':S.out===1?'#00ff00':'#000';
@@ -418,7 +465,7 @@ const sync=()=>{
   $('auto').checked=S.auto;save();
 };
 const seg=(id,key)=>$(id).onclick=e=>{const b=e.target.closest('button');if(!b||b.disabled)return;S[key]=+b.dataset.i;sync()};
-seg('scenes','scene');seg('mirrors','mirror');seg('outs','out');seg('shapes','shape');seg('pals','pal');
+seg('scenes','scene');$('aspects').onclick=e=>{const b=e.target.closest('button');if(!b)return;S.aspect=+b.dataset.i;sync();resize()};seg('mirrors','mirror');seg('outs','out');seg('shapes','shape');seg('pals','pal');
 for(const k of['sens','speed','qual','trails','glow'])$(k).oninput=e=>{S[k]=+e.target.value;if(k==='qual')resize();sync()};
 $('auto').onchange=e=>{S.auto=e.target.checked;sync()};
 const fs=()=>{const d=document;(d.fullscreenElement?d.exitFullscreen():d.documentElement.requestFullscreen()).catch(()=>toast('Fullscreen is not allowed in this viewer. Open the page on its own and press F.'))};
@@ -431,7 +478,8 @@ addEventListener('pointermove',()=>{lastMove=performance.now();document.body.cla
 addEventListener('keydown',e=>{
   if(e.target.tagName==='INPUT'&&e.target.type!=='range'&&e.target.type!=='checkbox')return;
   const k=e.key.toLowerCase();
-  if(k>='1'&&k<='5'){S.scene=+k-1;sync()}
+  if(k>='1'&&k<='6'){S.scene=+k-1;sync()}
+  else if(k==='v'){S.aspect=(S.aspect+1)%3;sync();resize()}
   else if(k==='m'){S.mirror=(S.mirror+1)%3;sync()}
   else if(k==='c'){S.pal=(S.pal+1)%PALS.length;sync()}
   else if(k==='o'){S.out=(S.out+1)%3;sync()}

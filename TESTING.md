@@ -9,7 +9,7 @@ Nothing here goes live. OBS only sends to YouTube when you click **Start Streami
 
 ## 2. Check that the visuals move
 - Click **Demo beat**. You should hear a beat and see the visuals pulse with it.
-- Try scenes **1–5** (Fractal is 5), press **M** to change the mirror, press **C** to change the colours, and press **O** to switch between Full picture, Green screen and Blue screen.
+- Try scenes **1–6** (Fractal is 5, Coral is 6), press **M** to change the mirror, press **C** to change the colours, and press **O** to switch between Full picture, Green screen and Blue screen.
 - Click **Demo beat** again to stop it.
 
 ## 3. Connect your audio interface
@@ -32,6 +32,12 @@ Nothing here goes live. OBS only sends to YouTube when you click **Start Streami
 - If your own green screen is also green, you can use **Blue screen** in the visualizer instead and key **Blue** on this source.
 - Or use **Full picture** mode instead, place the source **below** your camera, and key your real green screen out of the camera. The visuals then become your background.
 
+## 5b. Vertical video (Shorts, TikTok, Reels)
+- In the visualizer, set **Canvas** to **9:16** (or press **V**). The visuals become a tall strip in the middle of the window.
+- In OBS, open **Settings → Video** and set both **Base (Canvas) Resolution** and **Output (Scaled) Resolution** to **1080x1920**.
+- Crop the Chrome capture to the tall strip (hold **Option** and drag the edges), then right-click it and choose **Transform → Fit to screen**.
+- Set **Settings → Video** back to **1920x1080** before a normal landscape stream.
+
 ## 6. Test privately before going live
 
 ### Practice in OBS (nothing leaves your Mac)
@@ -45,7 +51,7 @@ Nothing here goes live. OBS only sends to YouTube when you click **Start Streami
 
 ### Fixes
 - **Green edges:** in the Chroma Key filter, raise **Similarity** a little, then **Smoothness**.
-- **Choppy, or the Mac runs hot:** lower the visualizer's **Resolution** slider to about 60%. Fractal is the heaviest scene, so test it on its own.
+- **Choppy, or the Mac runs hot:** lower the visualizer's **Resolution** slider to about 60%. Fractal and Coral are the heaviest scenes, so test each on its own.
 - **Too smeary or too bright:** lower **Trails** or **Glow**.
 - **Visuals late compared to the sound:** add a **Render Delay** filter to the camera source and nudge it until they line up.
 
@@ -57,7 +63,8 @@ Nothing here goes live. OBS only sends to YouTube when you click **Start Streami
 ## Keys
 | Key | Action |
 | --- | --- |
-| 1–5 | Switch scene |
+| 1–6 | Switch scene |
+| V | Canvas: fill, 16:9, 9:16 |
 | M | Mirror: off, mirror, quad |
 | C | Next colour set |
 | O | Next output mode |

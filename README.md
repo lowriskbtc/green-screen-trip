@@ -3,7 +3,7 @@
 A psychedelic visualizer for live music streams that reacts to sound. It's a single HTML file with no build step and no dependencies apart from Google Fonts.
 
 ## Scenes and looks
-- **Five scenes:** Fractal (a raymarched 3D tunnel of neon-edged fractal blocks you fly through), Mandala (a kaleidoscope with a spectrum ring), Tunnel, Spiral and Melt.
+- **Six scenes:** Fractal (a raymarched 3D tunnel of neon-edged fractal blocks you fly through), Coral (a round, organic 3D fractal of iridescent bubbles), Mandala (a kaleidoscope with a spectrum ring), Tunnel, Spiral and Melt.
 - **Effects on every scene:** Mirror (off, left-right, or four-way), Trails (light streaks that linger), and Glow (bloom plus a colour-fringe split that kicks on the beat).
 - **Five colour sets.**
 - **Reacts to the music:** the bass drives the pulsing and zoom, the mids drive the warping and the highs make it shimmer. Each beat shifts the colours, and it can switch to the next scene every 32 beats.
@@ -11,6 +11,7 @@ A psychedelic visualizer for live music streams that reacts to sound. It's a sin
 ## Output modes
 - **Green screen / Blue screen:** the visuals are drawn over pure `#00ff00` or `#0000ff` so you can key that colour out in OBS. Green (or blue) is removed from the visuals' own colours so the keyer won't cut holes in them. Pick where the visuals go: **Frame** (around the edges), **Halo** (a ring around you in the centre) or **Cutout** (a pattern across the screen).
 - **Full picture:** the visuals fill the screen, for use as a background behind a keyed camera.
+- **Canvas:** Fill window, 16:9, or 9:16 vertical for Shorts, TikTok and Reels. Outside the canvas the page shows the key colour (or black), so the bars key out too.
 
 ## Sound sources
 - **Live input:** a microphone or audio interface, chosen from a device list.
@@ -31,7 +32,8 @@ For a step-by-step Mac and OBS walkthrough, including how to test privately befo
 ## Keys
 | Key | Action |
 | --- | --- |
-| 1–5 | Switch scene |
+| 1–6 | Switch scene |
+| V | Canvas: fill, 16:9, 9:16 |
 | M | Mirror: off, mirror, quad |
 | C | Next colour set |
 | O | Next output mode |
@@ -39,4 +41,4 @@ For a step-by-step Mac and OBS walkthrough, including how to test privately befo
 | F | Fullscreen |
 | Space | Play or pause a song file |
 
-If the visuals barely move, raise **Sensitivity**. If your computer struggles while streaming, lower **Resolution** to about 60%. Fractal is the heaviest scene; on an older Mac, try 50–60% for it.
+If the visuals barely move, raise **Sensitivity**. If your computer struggles while streaming, lower **Resolution** to about 60%. Fractal and Coral are the heaviest scenes; on an older Mac, try 50–60% for them.
