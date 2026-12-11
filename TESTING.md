@@ -51,7 +51,8 @@ Nothing here goes live. OBS only sends to YouTube when you click **Start Streami
 
 ### Fixes
 - **Green edges:** in the Chroma Key filter, raise **Similarity** a little, then **Smoothness**.
-- **Choppy, or the Mac runs hot:** lower the visualizer's **Resolution** slider to about 60%. Fractal, Coral and Circuit are the heaviest scenes, so test each on its own.
+- **Choppy, or the Mac runs hot:** leave **Lower resolution automatically if it stutters** on, or lower the **Resolution** slider yourself. The line under it shows the current render size.
+- **Want it sharper:** turn auto off and set **Resolution** to 100%, then check OBS for dropped frames. Fractal, Coral and Circuit are the heaviest scenes, so test each on its own.
 - **Too smeary or too bright:** lower **Trails** or **Glow**.
 - **Visuals late compared to the sound:** add a **Render Delay** filter to the camera source and nudge it until they line up.
 

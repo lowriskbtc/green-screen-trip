@@ -97,7 +97,9 @@ body.dragging #drop{display:grid}
   <div class="seg" id="shapes" style="--n:3"></div>
   <div class="sl"><label for="sens">Sensitivity</label><input id="sens" type="range" min="0.3" max="3" step="0.05"><output id="sensV"></output></div>
   <div class="sl"><label for="speed">Speed</label><input id="speed" type="range" min="0.2" max="3" step="0.05"><output id="speedV"></output></div>
-  <div class="sl"><label for="qual">Resolution</label><input id="qual" type="range" min="0.35" max="1" step="0.05"><output id="qualV"></output></div>
+  <div class="sl"><label for="qual">Resolution</label><input id="qual" type="range" min="0.3" max="1" step="0.05"><output id="qualV"></output></div>
+  <label class="chk"><input id="autoRes" type="checkbox"> Lower resolution automatically if it stutters</label>
+  <div id="resInfo" style="font-size:13px;color:var(--dim);margin-top:4px"></div>
   <label class="chk"><input id="auto" type="checkbox"> Switch scenes every 32 beats</label>
   <div class="row" style="margin-top:12px"><button id="fsBtn">Fullscreen</button></div>
   <p class="help"><kbd>1</kbd>–<kbd>8</kbd> scenes · <kbd>M</kbd> mirror · <kbd>V</kbd> canvas · <kbd>C</kbd> colours · <kbd>O</kbd> output · <kbd>H</kbd> hide · <kbd>F</kbd> fullscreen · <kbd>Space</kbd> play/pause. Controls fade while music plays; move the mouse to bring them back. For a live stream: press Live input and pick his audio interface, go fullscreen, then in OBS add a Window Capture of this browser with a Chroma Key filter (green or blue), layered above the camera. Full picture mode goes below the camera instead.</p>
@@ -205,16 +207,19 @@ vec3 fra(vec2 p){
   c+=g*.004*pal(t*.08+.3)*(.5+B);
   return c+core*.025/(length(p)+.05);
 }
-vec2 CID;float CK,CW;
+vec2 CID;float CK,CW,CH;
 float chm(vec3 p){
   vec2 id=floor(p.xz),lp=fract(p.xz)-.5;
   vec2 mid=floor(id/4.);float mk=h(mid+3.1),r=h(id),w,ht;
   if(mk>.87){w=.5;ht=.2+.06*h(mid);}
   else if(mk>.52){w=.13;ht=mod(id.x,2.)<1.?.18+.7*spec(h(id+7.)):.015;}
   else{w=.08+.2*r;ht=r>.5?.06+.7*r*r+.8*spec(r):.025;}
-  CID=id;CK=mk;CW=w;
+  CID=id;CK=mk;CW=w;CH=ht;
   vec3 b=abs(vec3(lp.x,p.y-ht*.5,lp.y))-vec3(w,ht*.5,w);
-  return min(length(max(b,0.))+min(max(b.x,max(b.y,b.z)),0.),p.y);
+  float d=length(max(b,0.))+min(max(b.x,max(b.y,b.z)),0.);
+  if(mk<=.52&&r>.8){vec3 b2=abs(vec3(lp.x,p.y-.025,lp.y))-vec3(w+.13,.025,w+.13);d=min(d,length(max(b2,0.))+min(max(b2.x,max(b2.y,b2.z)),0.));}
+  if(mk>.52&&mk<=.87){vec3 b3=abs(vec3(lp.x-.35,p.y-.006,lp.y))-vec3(.05,.006,.5);d=min(d,length(max(b3,0.)));}
+  return min(d,p.y);
 }
 vec3 chip(vec2 p){
   float yaw=T*.07;
@@ -236,8 +241,9 @@ vec3 chip(vec2 p){
   chm(pos);
   vec2 e=vec2(.002,-.002);
   vec3 nr=normalize(e.xyy*chm(pos+e.xyy)+e.yyx*chm(pos+e.yyx)+e.yxy*chm(pos+e.yxy)+e.xxx*chm(pos+e.xxx));
+  float ao=clamp(chm(pos+nr*.12)/.12,0.,1.);
   chm(pos);
-  float r=h(CID);
+  float r=h(CID),cht=CH;
   vec3 tint=pal(r*.3+CK*.6+T*.02);
   vec2 lp=fract(pos.xz)-.5;
   vec3 c;
@@ -252,8 +258,13 @@ vec3 chip(vec2 p){
   }else{
     float dif=.25+.75*max(dot(nr,normalize(vec3(.5,.8,-.3))),0.);
     float fr=pow(1.-abs(dot(nr,rd)),3.);
-    c=tint*dif*.32+tint*fr*.6;
+    float bleed=smoothstep(cht-.4,cht,pos.y)*step(.03,cht);
+    c=tint*dif*.28+tint*fr*.55+tint*bleed*(.35+.9*spec(r)+BT*.5);
+    c+=pal(r+.5)*.6*smoothstep(.985,1.,max(abs(lp.x),abs(lp.y))/CW)*smoothstep(.0,.05,pos.y);
   }
+  vec3 L=normalize(vec3(.5,.8,-.3));
+  c+=pow(max(dot(reflect(rd,nr),L),0.),24.)*.5*pal(.6+T*.03);
+  c*=.35+.65*ao;
   return mix(c,pal(.6+T*.03)*.1,1.-exp(-max(t-12.,0.)*.05));
 }
 vec3 por(vec2 p){
@@ -384,7 +395,7 @@ const PALS=[
   {n:'Full spectrum',a:[.5,.5,.5],b:[.5,.5,.5],c:[1,1,1],d:[0,.33,.67]}
 ];
 const KEY='gst-v1';
-let S={aspect:0,scene:4,trails:.5,glow:.7,mirror:1,pal:0,out:1,shape:0,sens:1.2,speed:1,qual:.85,auto:true};
+let S={aspect:0,scene:4,trails:.5,glow:.7,mirror:1,pal:0,out:1,shape:0,sens:1.2,speed:1,qual:1,autoRes:true,auto:true};
 try{Object.assign(S,JSON.parse(localStorage.getItem(KEY)||'{}'))}catch(e){}
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
 
@@ -419,11 +430,14 @@ if(gl){
   for(let i=0;i<3;i++){const t=gl.createTexture(),f=gl.createFramebuffer();FB.push({t,f})}
   FB.size=(w,h)=>FB.forEach(o=>{gl.bindTexture(gl.TEXTURE_2D,o.t);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,w,h,0,gl.RGBA,gl.UNSIGNED_BYTE,null);tp();gl.bindFramebuffer(gl.FRAMEBUFFER,o.f);gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,o.t,0);gl.clearColor(0,0,0,1);gl.clear(gl.COLOR_BUFFER_BIT)});
 }
+let dyn=1;
 const resize=()=>{
   let W=innerWidth,H=innerHeight,w=W,h=H;
   if(S.aspect){const ar=S.aspect===1?16/9:9/16;w=Math.min(W,H*ar);h=w/ar}
   Object.assign(cv.style,{width:w+'px',height:h+'px',left:(W-w)/2+'px',top:(H-h)/2+'px'});
-  cv.width=Math.max(2,Math.round(w*S.qual));cv.height=Math.max(2,Math.round(h*S.qual));if(gl){FB.size(cv.width,cv.height);gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.viewport(0,0,cv.width,cv.height)}};
+  const k=Math.min(S.qual*(S.autoRes?dyn:1)*(window.devicePixelRatio||1),4096/Math.max(w,h));
+  cv.width=Math.max(2,Math.round(w*k));cv.height=Math.max(2,Math.round(h*k));
+  const ri=$('resInfo');if(ri)ri.textContent='Rendering '+cv.width+'×'+cv.height+(S.autoRes&&dyn<1?' (lowered to keep it smooth)':'');if(gl){FB.size(cv.width,cv.height);gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.viewport(0,0,cv.width,cv.height)}};
 const ro=new ResizeObserver(resize);ro.observe(document.body);
 
 /* ---------- Audio ---------- */
@@ -530,12 +544,13 @@ const sync=()=>{
   const keyed=S.out>0;$('shapes').style.opacity=keyed?1:.4;[...$('shapes').children].forEach(b=>b.disabled=!keyed);
   document.body.style.background=S.out===2?'#0000ff':S.out===1?'#00ff00':'#000';
   for(const k of['sens','speed','qual','trails','glow']){$(k).value=S[k];$(k+'V').textContent=k==='sens'||k==='speed'?S[k].toFixed(2)+'×':Math.round(S[k]*100)+'%'}
-  $('auto').checked=S.auto;save();
+  $('auto').checked=S.auto;$('autoRes').checked=S.autoRes;save();
 };
 const seg=(id,key)=>$(id).onclick=e=>{const b=e.target.closest('button');if(!b||b.disabled)return;S[key]=+b.dataset.i;sync()};
 seg('scenes','scene');$('aspects').onclick=e=>{const b=e.target.closest('button');if(!b)return;S.aspect=+b.dataset.i;sync();resize()};seg('mirrors','mirror');seg('outs','out');seg('shapes','shape');seg('pals','pal');
 for(const k of['sens','speed','qual','trails','glow'])$(k).oninput=e=>{S[k]=+e.target.value;if(k==='qual')resize();sync()};
 $('auto').onchange=e=>{S.auto=e.target.checked;sync()};
+$('autoRes').onchange=e=>{S.autoRes=e.target.checked;dyn=1;sync();resize()};
 const fs=()=>{const d=document;(d.fullscreenElement?d.exitFullscreen():d.documentElement.requestFullscreen()).catch(()=>toast('Fullscreen is not allowed in this viewer. Open the page on its own and press F.'))};
 $('fsBtn').onclick=fs;
 $('hideBtn').onclick=()=>{document.body.classList.add('pinned');toast('Controls hidden. Press H to bring them back.')};
@@ -557,11 +572,17 @@ addEventListener('keydown',e=>{
 });
 
 /* ---------- Loop ---------- */
-let ping=0,t=0,last=performance.now(),eB=0,eM=0,eH=0,bAvg=.2,beat=0,lastBeat=0,beats=0,hue=0,hueT=0;
+let ft=1/60,lastAdj=0,ping=0,t=0,last=performance.now(),eB=0,eM=0,eH=0,bAvg=.2,beat=0,lastBeat=0,beats=0,hue=0,hueT=0;
 const band=(a,b)=>{let s=0;for(let i=a;i<b;i++)s+=fbuf[i];return s/(b-a)/255};
 const env=(e,v)=>v>e?e+(v-e)*.6:e+(v-e)*.12;
 const frame=now=>{
   const dt=Math.min(.05,(now-last)/1000);last=now;
+  ft+=(dt-ft)*.05;
+  if(S.autoRes&&now-lastAdj>1200){
+    let nd=dyn;
+    if(ft>1/48)nd=Math.max(.4,dyn*.85);else if(ft<1/57&&dyn<1)nd=Math.min(1,dyn*1.08);
+    if(nd!==dyn){dyn=nd;resize()}lastAdj=now;
+  }
   let rb,rm,rh;
   const live=mode!=='idle'&&an&&!(mode==='file'&&au.paused);
   if(live){

@@ -41,4 +41,4 @@ For a step-by-step Mac and OBS walkthrough, including how to test privately befo
 | F | Fullscreen |
 | Space | Play or pause a song file |
 
-If the visuals barely move, raise **Sensitivity**. If your computer struggles while streaming, lower **Resolution** to about 60%. Fractal, Coral and Circuit are the heaviest scenes; on an older Mac, try 50–60% for them.
+If the visuals barely move, raise **Sensitivity**. It renders at your display's full sharpness, including Retina, and **Lower resolution automatically if it stutters** (on by default) backs off only as far as needed to stay smooth. The line under the slider shows the current render size. For the sharpest picture, turn auto off and set **Resolution** to 100%, but watch OBS for dropped frames. Fractal, Coral and Circuit are the heaviest scenes.
