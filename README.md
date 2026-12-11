@@ -4,7 +4,7 @@ A psychedelic visualizer for live music streams that reacts to sound. It's a sin
 
 ## Scenes and looks
 - **Nine scenes:** Torus (bundles of thin multicolour strands swirling around a dark vortex on black, with an oil-slick sheen), Circuit (a glowing 3D microchip city seen from above; every component's height follows a frequency band, so the board moves like a 3D equalizer), Portal (nested, wavy star-shaped layers with a ribbed texture and rainbow edges, endlessly zooming into a bright core), Fractal (a raymarched 3D tunnel of neon-edged fractal blocks you fly through), Coral (a round, organic 3D fractal of iridescent bubbles), Mandala (a kaleidoscope with a spectrum ring), Tunnel, Spiral and Melt.
-- **Effects on every scene:** Mirror (off, left-right, or four-way), Trails (light streaks that linger), and Glow (bloom plus a colour-fringe split that kicks on the beat).
+- **Effects on every scene:** Mirror (off, left-right, or four-way; the **Auto** tick box, on by default, picks the best one for each scene), Trails (light streaks that linger), and Glow (bloom plus a colour-fringe split that kicks on the beat).
 - **Five colour sets.**
 - **Reacts to the music:** the bass drives the pulsing and zoom, the mids drive the warping and the highs make it shimmer. Each beat shifts the colours, and it can switch to the next scene every 32 beats.
 
@@ -34,7 +34,7 @@ For a step-by-step Mac and OBS walkthrough, including how to test privately befo
 | --- | --- |
 | 1–9 | Switch scene |
 | V | Canvas: fill, 16:9, 9:16 |
-| M | Mirror: off, mirror, quad |
+| M | Mirror: off, mirror, quad (turns Auto off) |
 | C | Next colour set |
 | O | Next output mode |
 | H | Hide or show the controls |

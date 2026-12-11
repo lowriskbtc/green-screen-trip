@@ -85,6 +85,7 @@ body.dragging #drop{display:grid}
   <div class="seg" id="scenes" style="--n:4"></div>
   <div class="lab">Effects</div>
   <div class="seg" id="mirrors" style="--n:3"></div>
+  <label class="chk"><input id="mirAuto" type="checkbox"> Auto: best mirror for each scene</label>
   <div class="sl"><label for="trails">Trails</label><input id="trails" type="range" min="0" max="0.95" step="0.01"><output id="trailsV"></output></div>
   <div class="sl"><label for="glow">Glow</label><input id="glow" type="range" min="0" max="1.5" step="0.05"><output id="glowV"></output></div>
   <div class="lab">Colours <span id="palName"></span></div>
@@ -442,6 +443,9 @@ const $=id=>document.getElementById(id);
 const SCENES=['Mandala','Tunnel','Spiral','Melt','Fractal','Coral','Portal','Circuit','Torus'];
 const ASPECTS=['Fill window','16:9','9:16'];
 const MIRRORS=['Off','Mirror','Quad'];
+/* best mirror per scene: Mandala Off, Tunnel Quad, Spiral Off, Melt Mirror, Fractal Mirror, Coral Mirror, Portal Off, Circuit Off, Torus Quad */
+const BEST_MIR=[0,2,0,1,1,1,0,0,2];
+const mir=()=>S.mirAuto?BEST_MIR[S.scene]:S.mirror;
 const OUTS=['Full picture','Green screen','Blue screen'];
 const SHAPES=['Frame','Halo','Cutout'];
 const PALS=[
@@ -452,7 +456,7 @@ const PALS=[
   {n:'Full spectrum',a:[.5,.5,.5],b:[.5,.5,.5],c:[1,1,1],d:[0,.33,.67]}
 ];
 const KEY='gst-v1';
-let S={aspect:0,scene:4,trails:.5,glow:.7,mirror:1,pal:0,out:1,shape:0,sens:1.2,speed:1,qual:1,autoRes:true,auto:true};
+let S={aspect:0,scene:4,trails:.5,glow:.7,mirror:1,mirAuto:true,pal:0,out:1,shape:0,sens:1.2,speed:1,qual:1,autoRes:true,auto:true};
 try{Object.assign(S,JSON.parse(localStorage.getItem(KEY)||'{}'))}catch(e){}
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
 
@@ -597,7 +601,7 @@ $('shapes').innerHTML=SHAPES.map((s,i)=>`<button data-i="${i}">${s}</button>`).j
 $('pals').innerHTML=PALS.map((p,i)=>`<button data-i="${i}" title="${p.n}" aria-label="${p.n}" style="background:linear-gradient(90deg,${[0,.2,.4,.6,.8].map(t=>'rgb('+cosPal(p,t)+')').join(',')})"></button>`).join('');
 const sync=()=>{
   const mark=(id,v)=>[...$(id).children].forEach((b,i)=>b.classList.toggle('on',i===v));
-  mark('scenes',S.scene);mark('aspects',S.aspect);mark('mirrors',S.mirror);mark('outs',S.out);mark('shapes',S.shape);mark('pals',S.pal);
+  mark('scenes',S.scene);mark('aspects',S.aspect);mark('mirrors',mir());$('mirAuto').checked=S.mirAuto;mark('outs',S.out);mark('shapes',S.shape);mark('pals',S.pal);
   $('palName').textContent='· '+PALS[S.pal].n;
   const keyed=S.out>0;$('shapes').style.opacity=keyed?1:.4;[...$('shapes').children].forEach(b=>b.disabled=!keyed);
   document.body.style.background=S.out===2?'#0000ff':S.out===1?'#00ff00':'#000';
@@ -605,7 +609,7 @@ const sync=()=>{
   $('auto').checked=S.auto;$('autoRes').checked=S.autoRes;save();
 };
 const seg=(id,key)=>$(id).onclick=e=>{const b=e.target.closest('button');if(!b||b.disabled)return;S[key]=+b.dataset.i;sync()};
-seg('scenes','scene');$('aspects').onclick=e=>{const b=e.target.closest('button');if(!b)return;S.aspect=+b.dataset.i;sync();resize()};seg('mirrors','mirror');seg('outs','out');seg('shapes','shape');seg('pals','pal');
+seg('scenes','scene');$('aspects').onclick=e=>{const b=e.target.closest('button');if(!b)return;S.aspect=+b.dataset.i;sync();resize()};$('mirrors').onclick=e=>{const b=e.target.closest('button');if(!b)return;S.mirror=+b.dataset.i;S.mirAuto=false;sync()};$('mirAuto').onchange=e=>{S.mirAuto=e.target.checked;if(!S.mirAuto)S.mirror=BEST_MIR[S.scene];sync()};seg('outs','out');seg('shapes','shape');seg('pals','pal');
 for(const k of['sens','speed','qual','trails','glow'])$(k).oninput=e=>{S[k]=+e.target.value;if(k==='qual')resize();sync()};
 $('auto').onchange=e=>{S.auto=e.target.checked;sync()};
 $('autoRes').onchange=e=>{S.autoRes=e.target.checked;dyn=1;sync();resize()};
@@ -621,7 +625,7 @@ addEventListener('keydown',e=>{
   const k=e.key.toLowerCase();
   if(k>='1'&&k<='9'){S.scene=+k-1;sync()}
   else if(k==='v'){S.aspect=(S.aspect+1)%3;sync();resize()}
-  else if(k==='m'){S.mirror=(S.mirror+1)%3;sync()}
+  else if(k==='m'){S.mirror=(mir()+1)%3;S.mirAuto=false;sync()}
   else if(k==='c'){S.pal=(S.pal+1)%PALS.length;sync()}
   else if(k==='o'){S.out=(S.out+1)%3;sync()}
   else if(k==='h'){document.body.classList.toggle('pinned');document.body.classList.remove('idle');lastMove=performance.now()}
@@ -663,7 +667,7 @@ const frame=now=>{
   $('mB').style.width=Math.min(100,eB*100)+'%';$('mM').style.width=Math.min(100,eM*100)+'%';$('mH').style.width=Math.min(100,eH*100)+'%';
   if(live&&!document.body.classList.contains('idle')&&now-lastMove>4000&&!$('ui').matches(':hover,:focus-within'))document.body.classList.add('idle');
   if(gl){
-    const p=PALS[S.pal],vals={R:[cv.width,cv.height],T:t,B:Math.min(eB,1.2),M:Math.min(eM,1.2),H:Math.min(eH,1.2),BT:beat,SC:S.scene,SH:S.shape,OUT:S.out,HUE:hue%1,TR:S.trails,GW:S.glow,MI:S.mirror,PA:p.a,PB:p.b,PC:p.c,PD:p.d};
+    const p=PALS[S.pal],vals={R:[cv.width,cv.height],T:t,B:Math.min(eB,1.2),M:Math.min(eM,1.2),H:Math.min(eH,1.2),BT:beat,SC:S.scene,SH:S.shape,OUT:S.out,HUE:hue%1,TR:S.trails,GW:S.glow,MI:mir(),PA:p.a,PB:p.b,PC:p.c,PD:p.d};
     const use=(k,fb)=>{const g=P[k];gl.useProgram(g.pr);gl.bindFramebuffer(gl.FRAMEBUFFER,fb);for(const n of UN){const l=g.u[n];if(!l)continue;const v=vals[n];if(n==='R')gl.uniform2f(l,v[0],v[1]);else if(Array.isArray(v))gl.uniform3fv(l,v);else gl.uniform1f(l,v)}};
     const bind=(u,t)=>{gl.activeTexture(gl.TEXTURE0+u);gl.bindTexture(gl.TEXTURE_2D,t)};
     const cur=FB[1+ping],prev=FB[2-ping];
