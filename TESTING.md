@@ -9,7 +9,7 @@ Nothing here goes live. OBS only sends to YouTube when you click **Start Streami
 
 ## 2. Check that the visuals move
 - Click **Demo beat**. You should hear a beat and see the visuals pulse with it.
-- Try scenes **1–4**, press **C** to change the colours, and press **O** to switch between Full picture, Green screen and Blue screen.
+- Try scenes **1–5** (Fractal is 5), press **M** to change the mirror, press **C** to change the colours, and press **O** to switch between Full picture, Green screen and Blue screen.
 - Click **Demo beat** again to stop it.
 
 ## 3. Connect your audio interface
@@ -45,7 +45,8 @@ Nothing here goes live. OBS only sends to YouTube when you click **Start Streami
 
 ### Fixes
 - **Green edges:** in the Chroma Key filter, raise **Similarity** a little, then **Smoothness**.
-- **Choppy, or the Mac runs hot:** lower the visualizer's **Resolution** slider to about 60%.
+- **Choppy, or the Mac runs hot:** lower the visualizer's **Resolution** slider to about 60%. Fractal is the heaviest scene, so test it on its own.
+- **Too smeary or too bright:** lower **Trails** or **Glow**.
 - **Visuals late compared to the sound:** add a **Render Delay** filter to the camera source and nudge it until they line up.
 
 ### Optional: a full dry run on YouTube that nobody sees
@@ -56,7 +57,8 @@ Nothing here goes live. OBS only sends to YouTube when you click **Start Streami
 ## Keys
 | Key | Action |
 | --- | --- |
-| 1–4 | Switch scene |
+| 1–5 | Switch scene |
+| M | Mirror: off, mirror, quad |
 | C | Next colour set |
 | O | Next output mode |
 | H | Hide or show the controls |

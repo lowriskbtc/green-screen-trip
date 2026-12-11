@@ -3,7 +3,8 @@
 A psychedelic visualizer for live music streams that reacts to sound. It's a single HTML file with no build step and no dependencies apart from Google Fonts.
 
 ## Scenes and looks
-- **Four scenes:** Mandala (a kaleidoscope with a spectrum ring), Tunnel, Spiral and Melt.
+- **Five scenes:** Fractal (a raymarched 3D tunnel of neon-edged fractal blocks you fly through), Mandala (a kaleidoscope with a spectrum ring), Tunnel, Spiral and Melt.
+- **Effects on every scene:** Mirror (off, left-right, or four-way), Trails (light streaks that linger), and Glow (bloom plus a colour-fringe split that kicks on the beat).
 - **Five colour sets.**
 - **Reacts to the music:** the bass drives the pulsing and zoom, the mids drive the warping and the highs make it shimmer. Each beat shifts the colours, and it can switch to the next scene every 32 beats.
 
@@ -30,11 +31,12 @@ For a step-by-step Mac and OBS walkthrough, including how to test privately befo
 ## Keys
 | Key | Action |
 | --- | --- |
-| 1–4 | Switch scene |
+| 1–5 | Switch scene |
+| M | Mirror: off, mirror, quad |
 | C | Next colour set |
 | O | Next output mode |
 | H | Hide or show the controls |
 | F | Fullscreen |
 | Space | Play or pause a song file |
 
-If the visuals barely move, raise **Sensitivity**. If your computer struggles while streaming, lower **Resolution** to about 60%.
+If the visuals barely move, raise **Sensitivity**. If your computer struggles while streaming, lower **Resolution** to about 60%. Fractal is the heaviest scene; on an older Mac, try 50–60% for it.
