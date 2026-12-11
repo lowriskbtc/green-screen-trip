@@ -9,7 +9,7 @@ Nothing here goes live. OBS only sends to YouTube when you click **Start Streami
 
 ## 2. Check that the visuals move
 - Click **Demo beat**. You should hear a beat and see the visuals pulse with it.
-- Try scenes **1–6** (Fractal is 5, Coral is 6), press **M** to change the mirror, press **C** to change the colours, and press **O** to switch between Full picture, Green screen and Blue screen.
+- Try scenes **1–7** (Fractal is 5, Coral is 6, Portal is 7), press **M** to change the mirror, press **C** to change the colours, and press **O** to switch between Full picture, Green screen and Blue screen.
 - Click **Demo beat** again to stop it.
 
 ## 3. Connect your audio interface
@@ -63,7 +63,7 @@ Nothing here goes live. OBS only sends to YouTube when you click **Start Streami
 ## Keys
 | Key | Action |
 | --- | --- |
-| 1–6 | Switch scene |
+| 1–7 | Switch scene |
 | V | Canvas: fill, 16:9, 9:16 |
 | M | Mirror: off, mirror, quad |
 | C | Next colour set |

@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Green Screen Trip</title>
-<meta name="claude:search" content="A psychedelic, audio-reactive music visualizer that draws raymarched 3D fractal tunnels (neon blocks or iridescent coral bubbles), kaleidoscope mandalas, warp tunnels, hypnotic spirals and liquid melt patterns that pulse with a song's bass, mids and highs. It can paint the visuals over a pure chroma-key green or blue background so a streamer or musician can key them over their camera, or fill the whole frame as a backdrop, in landscape or vertical 9:16 for Shorts. Made for live music streams: in a local copy it listens to a microphone or audio interface, or to tab audio; it can also play a song file or a built-in demo beat. Similar to Winamp-style visualizers and VJ software.">
+<meta name="claude:search" content="A psychedelic, audio-reactive music visualizer that draws raymarched 3D fractal tunnels (neon blocks or iridescent coral bubbles), a zooming portal of wavy rainbow star layers, kaleidoscope mandalas, warp tunnels, hypnotic spirals and liquid melt patterns that pulse with a song's bass, mids and highs. It can paint the visuals over a pure chroma-key green or blue background so a streamer or musician can key them over their camera, or fill the whole frame as a backdrop, in landscape or vertical 9:16 for Shorts. Made for live music streams: in a local copy it listens to a microphone or audio interface, or to tab audio; it can also play a song file or a built-in demo beat. Similar to Winamp-style visualizers and VJ software.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Syne:wght@700;800&family=Manrope:wght@400;600;700&display=swap">
 <style>
@@ -82,7 +82,7 @@ body.dragging #drop{display:grid}
     <div class="meter">Highs<i id="mH"></i></div>
   </div>
   <div class="lab">Scene</div>
-  <div class="seg" id="scenes" style="--n:3"></div>
+  <div class="seg" id="scenes" style="--n:4"></div>
   <div class="lab">Effects</div>
   <div class="seg" id="mirrors" style="--n:3"></div>
   <div class="sl"><label for="trails">Trails</label><input id="trails" type="range" min="0" max="0.95" step="0.01"><output id="trailsV"></output></div>
@@ -100,7 +100,7 @@ body.dragging #drop{display:grid}
   <div class="sl"><label for="qual">Resolution</label><input id="qual" type="range" min="0.35" max="1" step="0.05"><output id="qualV"></output></div>
   <label class="chk"><input id="auto" type="checkbox"> Switch scenes every 32 beats</label>
   <div class="row" style="margin-top:12px"><button id="fsBtn">Fullscreen</button></div>
-  <p class="help"><kbd>1</kbd>–<kbd>6</kbd> scenes · <kbd>M</kbd> mirror · <kbd>V</kbd> canvas · <kbd>C</kbd> colours · <kbd>O</kbd> output · <kbd>H</kbd> hide · <kbd>F</kbd> fullscreen · <kbd>Space</kbd> play/pause. Controls fade while music plays; move the mouse to bring them back. For a live stream: press Live input and pick his audio interface, go fullscreen, then in OBS add a Window Capture of this browser with a Chroma Key filter (green or blue), layered above the camera. Full picture mode goes below the camera instead.</p>
+  <p class="help"><kbd>1</kbd>–<kbd>7</kbd> scenes · <kbd>M</kbd> mirror · <kbd>V</kbd> canvas · <kbd>C</kbd> colours · <kbd>O</kbd> output · <kbd>H</kbd> hide · <kbd>F</kbd> fullscreen · <kbd>Space</kbd> play/pause. Controls fade while music plays; move the mouse to bring them back. For a live stream: press Live input and pick his audio interface, go fullscreen, then in OBS add a Window Capture of this browser with a Chroma Key filter (green or blue), layered above the camera. Full picture mode goes below the camera instead.</p>
 </aside>
 <div id="toast" role="status"></div>
 <div id="drop">Drop a song to play it</div>
@@ -205,6 +205,23 @@ vec3 fra(vec2 p){
   c+=g*.004*pal(t*.08+.3)*(.5+B);
   return c+core*.025/(length(p)+.05);
 }
+vec3 por(vec2 p){
+  p-=.12*vec2(sin(T*.31),cos(T*.23));
+  float r=length(p)+1e-4,a=atan(p.y,p.x),lr=log(r);
+  float aa=a+lr*(1.1+M*1.1)+T*.15;
+  float wav=(.42+B*.15)*abs(sin(2.5*aa+T*.35))+.025*sin(26.*aa-T*1.3)+.05*sin(7.*aa+T);
+  float u=lr*2.6+wav-T*.45-B*.25;
+  float id=floor(u),f=fract(u);
+  float rib=.5+.5*sin(aa*90.+f*8.);
+  vec3 c=pal(id*.19+f*.25+T*.02);
+  c*=mix(.5,1.1,smoothstep(0.,.45,f))*mix(1.,.65,smoothstep(.8,1.,f));
+  c*=.78+.3*rib*(.5+H);
+  c=mix(c,pal(id*.19+.55)*1.35,smoothstep(.06,0.,f));
+  c*=1.+BT*.35;
+  c=mix(pal(T*.1+.3)*1.3,c,smoothstep(0.,.015,r));
+  c+=exp(-r*90.)*vec3(1.,.92,.7)*(1.+B);
+  return c*(1.-.45*dot(p,p));
+}
 vec4 ORB;
 float cmap(vec3 p){
   p.xy*=rot(p.z*.05);
@@ -246,7 +263,7 @@ vec3 cor(vec2 p){
 }
 void main(){
   vec2 p=(gl_FragCoord.xy-.5*R)/R.y;
-  vec3 c=SC<.5?kal(p):SC<1.5?tun(p):SC<2.5?spi(p):SC<3.5?melt(p):SC<4.5?fra(p):cor(p);
+  vec3 c=SC<.5?kal(p):SC<1.5?tun(p):SC<2.5?spi(p):SC<3.5?melt(p):SC<4.5?fra(p):SC<5.5?cor(p):por(p);
   gl_FragColor=vec4(clamp(c,0.,1.),1.);
 }
 </script>
@@ -303,7 +320,7 @@ void main(){
 <script>
 {
 const $=id=>document.getElementById(id);
-const SCENES=['Mandala','Tunnel','Spiral','Melt','Fractal','Coral'];
+const SCENES=['Mandala','Tunnel','Spiral','Melt','Fractal','Coral','Portal'];
 const ASPECTS=['Fill window','16:9','9:16'];
 const MIRRORS=['Off','Mirror','Quad'];
 const OUTS=['Full picture','Green screen','Blue screen'];
@@ -478,7 +495,7 @@ addEventListener('pointermove',()=>{lastMove=performance.now();document.body.cla
 addEventListener('keydown',e=>{
   if(e.target.tagName==='INPUT'&&e.target.type!=='range'&&e.target.type!=='checkbox')return;
   const k=e.key.toLowerCase();
-  if(k>='1'&&k<='6'){S.scene=+k-1;sync()}
+  if(k>='1'&&k<='7'){S.scene=+k-1;sync()}
   else if(k==='v'){S.aspect=(S.aspect+1)%3;sync();resize()}
   else if(k==='m'){S.mirror=(S.mirror+1)%3;sync()}
   else if(k==='c'){S.pal=(S.pal+1)%PALS.length;sync()}
