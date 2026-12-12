@@ -52,6 +52,12 @@ input[type=range]::-moz-range-track{height:6px;border-radius:3px;background:line
 input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:20px;height:20px;border-radius:50%;background:#fff;margin-top:-7px;border:0}
 input[type=range]::-moz-range-thumb{width:20px;height:20px;border-radius:50%;background:#fff;border:0}
 .chk{display:flex;align-items:center;gap:10px;margin-top:12px;font-size:14px;cursor:pointer}
+.arow{display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin-top:12px;font-size:14px}
+.arow .chk{margin-top:0}
+select.mini{font:600 14px Manrope,system-ui,sans-serif;color:var(--ink);background:#22143a;border:1px solid var(--line);border-radius:8px;min-height:36px;padding:4px 6px}
+.sub{font-size:12px;color:var(--dim);margin:10px 0 6px}
+#rotList button{font-size:12px}
+#rotList button:not(.on){opacity:.45;text-decoration:line-through}
 .chk input{width:20px;height:20px;accent-color:var(--acc)}
 audio{width:100%;height:36px;margin-top:8px}
 #status{font-size:13px;color:var(--dim);margin-top:8px;min-height:1.4em}
@@ -111,9 +117,13 @@ body.dragging #drop{display:grid}
   <div class="sl"><label for="qual">Resolution</label><input id="qual" type="range" min="0.3" max="1" step="0.05"><output id="qualV"></output></div>
   <label class="chk"><input id="autoRes" type="checkbox"> Lower resolution automatically if it stutters</label>
   <div id="resInfo" style="font-size:13px;color:var(--dim);margin-top:4px"></div>
-  <label class="chk"><input id="auto" type="checkbox"> Switch scenes every 32 beats</label>
+  <div class="lab">Auto rotation</div>
+  <div class="arow"><label class="chk"><input id="auto" type="checkbox"> Switch scenes every</label><select id="autoN" class="mini" aria-label="Beats between scene changes"></select><span>beats</span></div>
+  <div class="sub">Scenes in the rotation (tap one to leave it out)</div>
+  <div class="seg" id="rotList" style="--n:4"></div>
+  <div class="arow"><label class="chk"><input id="autoPal" type="checkbox"> Switch colours every</label><select id="autoPalN" class="mini" aria-label="Beats between colour changes"></select><span>beats</span></div>
   <div class="row" style="margin-top:12px"><button id="fsBtn">Fullscreen</button></div>
-  <p class="help"><kbd>1</kbd>–<kbd>9</kbd> scenes · <kbd>M</kbd> mirror · <kbd>V</kbd> canvas · <kbd>C</kbd> colours · <kbd>O</kbd> output · <kbd>H</kbd> hide · <kbd>F</kbd> fullscreen · <kbd>Space</kbd> play/pause. Controls fade while music plays; move the mouse to bring them back. For a live stream: press Live input and pick his audio interface, go fullscreen, then in OBS add a Window Capture of this browser with a Chroma Key filter (green or blue), layered above the camera. Full picture mode goes below the camera instead.</p>
+  <p class="help"><kbd>1</kbd>–<kbd>9</kbd>, <kbd>0</kbd>, <kbd>-</kbd> scenes · <kbd>M</kbd> mirror · <kbd>V</kbd> canvas · <kbd>C</kbd> colours · <kbd>O</kbd> output · <kbd>H</kbd> hide · <kbd>F</kbd> fullscreen · <kbd>Space</kbd> play/pause. Controls fade while music plays; move the mouse to bring them back. For a live stream: press Live input and pick his audio interface, go fullscreen, then in OBS add a Window Capture of this browser with a Chroma Key filter (green or blue), layered above the camera. Full picture mode goes below the camera instead.</p>
 </aside>
 <div id="toast" role="status"></div>
 <div id="drop">Drop a song to play it</div>
@@ -386,9 +396,141 @@ vec3 cor(vec2 p){
   c+=g*.003*pal(t*.1+.6)*(.5+B);
   return c+core*.02/(length(p)+.05);
 }
+uniform float BC;
+vec3 stars(vec2 p,float sc,float dens,float seed){
+  vec2 sp=p*sc,si=floor(sp),sf=fract(sp)-.5;
+  float sr=h(si+seed);vec2 so=vec2(h(si+seed+3.1),h(si+seed+7.7))-.5;
+  float sd=length(sf-so*.7);
+  float tw=.55+.45*sin(T*(2.+sr*4.)+sr*60.)*(.4+H*1.4);
+  vec3 tint=mix(vec3(.7,.8,1.),vec3(1.,.85,.7),h(si+seed+1.3));
+  return step(dens,sr)*exp(-sd*sd*sc*40.)*tw*(.7+H*1.4+BT*.4)*tint;
+}
+vec3 planet(vec3 c,vec2 p,vec2 pp,float pr,float fi,float lt,vec2 sun){
+  vec2 d=p-pp;float dl=length(d);
+  vec3 tint=pal(fi*.23+.12);
+  c+=tint*exp(-max(dl-pr,0.)*(60.-lt*40.))*(.07+lt*2.1)*(1.+H*.3);
+  if(dl<pr){
+    vec2 u=d/pr;float nz=sqrt(max(1.-dot(u,u),0.));
+    vec3 nr=vec3(u,nz),L=normalize(vec3((sun-pp)*5.,.7));
+    float dif=max(dot(nr,L),0.);
+    float band=fbm(vec2(u.y*3.+fi*7.,u.x*.6+T*.04+fi))*1.3;
+    vec3 surf=pal(fi*.23+band*.5+.05);
+    vec3 pc=surf*(.06+1.1*dif)+tint*pow(1.-nz,2.5)*(.35+lt*2.2)+tint*lt*.45;
+    c=mix(c,pc,smoothstep(pr,pr-.003,dl));
+  }
+  return c;
+}
+vec3 gal(vec2 p){
+  p*=rot(sin(T*.03)*.15);
+  float tl=.42+.05*sin(T*.04);
+  vec3 c=vec3(.004,.003,.012);
+  c+=stars(p,22.,.86,0.)+stars(p*rot(.7),48.,.9,9.)*.6;
+  vec2 g=vec2(p.x,p.y/tl);
+  float r=length(g),a=atan(g.y,g.x);
+  float arm=a-log(r+.05)*2.3+T*.04*(1.+M);
+  float sarm=pow(.5+.5*cos(2.*arm),2.5);
+  float dust=fbm(g*2.6+vec2(cos(arm),sin(arm))*.6+T*.02);
+  float disk=exp(-r*1.35);
+  c+=pal(r*.55+dust*.9+.1)*(sarm*.95+.12)*dust*disk*(.75+M*.8);
+  c+=stars(g*rot(T*.02),30.,.8,4.)*sarm*disk*1.5;
+  c*=1.-.4*smoothstep(.5,.8,fbm(g*5.5-T*.015))*sarm*disk;
+  for(int k=0;k<3;k++){
+    float fk=float(k);
+    float sr=.8+fk*.06,sa=fk*2.094+T*.025+.6;
+    vec2 sg=sr*vec2(cos(sa),sin(sa)),spos=vec2(sg.x,sg.y*tl);
+    float every=fk+2.,pulse=(mod(BC,every)<.5?1.:0.)*BT;
+    float ds=length(p-spos);
+    vec3 sc=pal(fk*.31+.62);
+    c+=sc*exp(-ds*(45.-pulse*25.-B*8.))*(.4+pulse*1.8+B*.35);
+    c+=vec3(1.,.95,.85)*exp(-ds*ds*9000.)*(1.+pulse);
+    for(int j=0;j<3;j++){
+      float fj=float(j),orr=.035+fj*.025;
+      float an=T*(1.4-fj*.35)+fk*3.+fj*2.;
+      vec2 pp=spos+orr*vec2(cos(an),sin(an)*tl);
+      float lt=exp(-mod(BC-fj-fk,3.)*1.3)*(.3+.9*BT);
+      float dp=length(p-pp);
+      c+=pal(fk*.31+fj*.2+.2)*(exp(-dp*dp*30000.)*1.5+exp(-dp*160.)*(.1+lt*.9));
+    }
+  }
+  float rs=length(p),as=atan(p.y,p.x);
+  float sunR=.065+B*.022+BT*.01;
+  vec3 sunC=mix(vec3(1.,.82,.5),pal(T*.05+.15),.3);
+  float flare=fbm(vec2(as*2.5,rs*7.-T*1.3))+.25*fbm(vec2(as*9.,T*.5));
+  c+=sunC*exp(-max(rs-sunR,0.)*(19.-B*6.-BT*3.))*(.25+B*.7+BT*.45)*(.65+.7*flare);
+  c+=sunC*exp(-rs*rs*1.6)*(.04+B*.07);
+  for(int i=0;i<6;i++){
+    float fi=float(i);
+    float orr=.19+fi*.105;
+    vec2 gg=g;
+    float rd=abs(length(gg)-orr);
+    float lt=exp(-mod(BC-fi,6.)*.85)*(.45+.85*BT);
+    c+=pal(fi*.23+.12)*exp(-rd*rd*60000.)*(.025+.1*lt+.03*H);
+    float ang=T*.11/pow(orr,1.5)*.25+fi*2.4+h(vec2(fi,1.))*6.;
+    vec2 gp=orr*vec2(cos(ang),sin(ang)),pp=vec2(gp.x,gp.y*tl);
+    float pr=(.017+.015*h(vec2(fi,4.)))*(1.-gp.y*.45)*(1.+lt*.12+B*.05);
+    if(gp.y>0.)pr*=smoothstep(sunR*.7,sunR*1.3,length(pp));
+    if(gp.y>0.)c=planet(c,p,pp,pr,fi,lt,vec2(0.));
+  }
+  c+=sunC*1.1*smoothstep(sunR,sunR*.85,rs)*(1.+.25*flare);
+  for(int i=0;i<6;i++){
+    float fi=float(i),orr=.19+fi*.105;
+    float lt=exp(-mod(BC-fi,6.)*.85)*(.45+.85*BT);
+    float ang=T*.11/pow(orr,1.5)*.25+fi*2.4+h(vec2(fi,1.))*6.;
+    vec2 gp=orr*vec2(cos(ang),sin(ang)),pp=vec2(gp.x,gp.y*tl);
+    float pr=(.017+.015*h(vec2(fi,4.)))*(1.-gp.y*.45)*(1.+lt*.12+B*.05);
+    if(gp.y<=0.)c=planet(c,p,pp,pr,fi,lt,vec2(0.));
+    if(i==2||i==4){
+      float ma=T*1.6+fi;vec2 mp=pp+pr*2.2*vec2(cos(ma),sin(ma)*tl);
+      float dm=length(p-mp);
+      c+=vec3(.85,.88,1.)*(exp(-dm*dm*60000.)*.9+exp(-dm*120.)*.05*(1.+lt));
+    }
+  }
+  return c*(1.-.35*dot(p,p));
+}
+vec3 hsv(float h){return clamp(abs(mod(h*6.+vec3(0.,4.,2.),6.)-3.)-1.,0.,1.);}
+float rcx(float z){return sin(z*.33)*.9+sin(z*.12+1.)*1.3;}
+vec3 road(vec2 p){
+  p*=rot(sin(T*.13)*.07*(.5+M));
+  float hz=.1+.02*sin(T*.21);
+  vec3 c=vec3(.004,.003,.014);
+  c+=stars(p+vec2(T*.008,0.),26.,.85,2.)+stars(p,55.,.9,7.)*.5;
+  c+=pal(p.x*.35+.6)*fbm(p*2.2+vec2(T*.02,0.))*.22*smoothstep(-.05,.5,p.y);
+  vec2 vp=vec2(0.,hz),dv=p-vp;
+  float va=atan(dv.y,dv.x),sid=floor(va*70.);
+  float streak=step(.9,h(vec2(sid,floor(T*2.))))*smoothstep(.05,.6,length(dv));
+  c+=pal(sid*.13)*streak*(BT*.9+B*.15)*.6;
+  c=planet(c,p,vec2(.52,.3),.12,3.,.25+BT*.5+B*.2,vec2(-1.,1.2));
+  float yy=hz-p.y;
+  if(yy>0.){
+    float z=.32/yy,sp=T*2.4;
+    float zt=z+sp;
+    float x=p.x*z,cx=rcx(zt)-rcx(sp);
+    float u=(x-cx)/.85;
+    float fw=FW(u)+1e-4;
+    float m=smoothstep(1.+fw,1.-fw,abs(u));
+    float fade=exp(-z*.055);
+    float band=floor(clamp(u*.5+.5,0.,.999)*7.);
+    vec3 rc=mix(hsv(band/7.+HUE*.3),pal(band/7.+.1),.22);
+    float seam=smoothstep(.0,.12,fract((u*.5+.5)*7.))*smoothstep(1.,.88,fract((u*.5+.5)*7.));
+    rc*=.55+.45*seam;
+    float dz=fract(zt*1.4-T*.3);
+    float zfw=FW(zt*1.4);
+    float pulse=mix(smoothstep(0.,.06,dz)*smoothstep(.5,.15,dz),.3,smoothstep(.2,.8,zfw));
+    rc*=.6+.9*pulse*(.45+B*.8)+BT*.5;
+    float sp2=step(.965,h(floor(vec2(u*18.,zt*9.))))*(.4+H*1.6)*smoothstep(.5,.1,zfw);
+    rc+=vec3(1.)*sp2;
+    float rail=exp(-abs(abs(u)-1.)*14.)*(.7+B*.8+BT*.6);
+    vec3 railc=mix(vec3(1.),pal(zt*.05+.3),.4);
+    c=mix(c,rc,m*fade);
+    c+=railc*rail*fade*.9;
+    c+=rc*exp(-max(abs(u)-1.,0.)*2.5)*(1.-m)*.12*fade;
+  }
+  c+=pal(.55+T*.02)*exp(-abs(p.y-hz)*35.)*(.25+B*.35+BT*.3);
+  return c*(1.-.3*dot(p,p));
+}
 void main(){
   vec2 p=(gl_FragCoord.xy-.5*R)/R.y;
-  vec3 c=SC<.5?kal(p):SC<1.5?tun(p):SC<2.5?spi(p):SC<3.5?melt(p):SC<4.5?fra(p):SC<5.5?cor(p):SC<6.5?por(p):SC<7.5?chip(p):tor(p);
+  vec3 c=SC<.5?kal(p):SC<1.5?tun(p):SC<2.5?spi(p):SC<3.5?melt(p):SC<4.5?fra(p):SC<5.5?cor(p):SC<6.5?por(p):SC<7.5?chip(p):SC<8.5?tor(p):SC<9.5?gal(p):road(p);
   c=1.-exp(-max(c,0.)*1.35);
   gl_FragColor=vec4(c,1.);
 }
@@ -464,11 +606,11 @@ void main(){
 <script>
 {
 const $=id=>document.getElementById(id);
-const SCENES=['Mandala','Tunnel','Spiral','Melt','Fractal','Coral','Portal','Circuit','Torus'];
+const SCENES=['Mandala','Tunnel','Spiral','Melt','Fractal','Coral','Portal','Circuit','Torus','Galaxy','Rainbow Highway'];
 const ASPECTS=['Fill window','16:9','9:16'];
 const MIRRORS=['Off','Mirror','Quad'];
 /* best mirror per scene: Mandala Off, Tunnel Quad, Spiral Off, Melt Mirror, Fractal Mirror, Coral Mirror, Portal Off, Circuit Off, Torus Quad */
-const BEST_MIR=[0,2,0,1,1,1,0,0,2];
+const BEST_MIR=[0,2,0,1,1,1,0,0,2,0,0];
 const mir=()=>S.mirAuto?BEST_MIR[S.scene]:S.mirror;
 const OUTS=['Full picture','Green screen','Blue screen'];
 const SHAPES=['Frame','Halo','Cutout'];
@@ -480,7 +622,7 @@ const PALS=[
   {n:'Full spectrum',a:[.5,.5,.5],b:[.5,.5,.5],c:[1,1,1],d:[0,.33,.67]}
 ];
 const KEY='gst-v1';
-let S={aspect:0,scene:4,trails:.5,glow:.7,mirror:1,mirAuto:true,xdur:1.5,pal:0,out:1,shape:0,sens:1.2,speed:1,qual:1,autoRes:true,auto:true};
+let S={aspect:0,scene:4,trails:.5,glow:.7,mirror:1,mirAuto:true,xdur:1.5,pal:0,out:1,shape:0,sens:1.2,speed:1,qual:1,autoRes:true,auto:true,autoN:32,rotOff:[],autoPal:false,autoPalN:16};
 try{const sv=localStorage.getItem(KEY);if(sv)Object.assign(S,JSON.parse(sv));else if(matchMedia('(pointer:coarse)').matches)S.out=0}catch(e){}
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
 
@@ -492,7 +634,7 @@ const status=m=>{$('status').textContent=m};
 const cv=$('c');const gl=cv.getContext('webgl',{antialias:false,alpha:false});
 if(!gl){status('This browser has WebGL turned off, so the visuals cannot draw. Try Chrome or Firefox.');}
 let P=[],tex,spec=new Uint8Array(256),FB=[];
-const UN='R T B M H BT SC SH OUT HUE TR GW MI MP XF PA PB PC PD'.split(' ');
+const UN='R T B M H BT BC SC SH OUT HUE TR GW MI MP XF PA PB PC PD'.split(' ');
 if(gl){
   const sh=(t,src)=>{const s=gl.createShader(t);gl.shaderSource(s,src);gl.compileShader(s);if(!gl.getShaderParameter(s,gl.COMPILE_STATUS))console.error(gl.getShaderInfoLog(s));return s};
   const mk=(id,samplers)=>{
@@ -628,6 +770,11 @@ $('mirrors').innerHTML=MIRRORS.map((s,i)=>`<button data-i="${i}">${s}</button>`)
 $('aspects').innerHTML=ASPECTS.map((s,i)=>`<button data-i="${i}">${s}</button>`).join('');
 $('shapes').innerHTML=SHAPES.map((s,i)=>`<button data-i="${i}">${s}</button>`).join('');
 $('pals').innerHTML=PALS.map((p,i)=>`<button data-i="${i}" title="${p.n}" aria-label="${p.n}" style="background:linear-gradient(90deg,${[0,.2,.4,.6,.8].map(t=>'rgb('+cosPal(p,t)+')').join(',')})"></button>`).join('');
+$('rotList').innerHTML=SCENES.map((s,i)=>`<button data-i="${i}" aria-pressed="true">${s}</button>`).join('');
+$('autoN').innerHTML=[8,16,32,64,128].map(n=>`<option value="${n}">${n}</option>`).join('');
+$('autoPalN').innerHTML=[4,8,16,32,64].map(n=>`<option value="${n}">${n}</option>`).join('');
+const inRot=i=>!(S.rotOff||[]).includes(i);
+const nextScene=()=>{for(let k=1;k<=SCENES.length;k++){const i=(S.scene+k)%SCENES.length;if(inRot(i))return i}return S.scene};
 const sync=()=>{
   const mark=(id,v)=>[...$(id).children].forEach((b,i)=>b.classList.toggle('on',i===v));
   mark('scenes',S.scene);mark('aspects',S.aspect);mark('mirrors',mir());$('mirAuto').checked=S.mirAuto;mark('outs',S.out);mark('shapes',S.shape);mark('pals',S.pal);
@@ -635,12 +782,20 @@ const sync=()=>{
   const keyed=S.out>0;$('shapes').style.opacity=keyed?1:.4;[...$('shapes').children].forEach(b=>b.disabled=!keyed);
   document.body.style.background=S.out===2?'#0000ff':S.out===1?'#00ff00':'#000';
   for(const k of['sens','speed','qual','trails','glow','xdur']){$(k).value=S[k];$(k+'V').textContent=k==='xdur'?(S[k]?S[k].toFixed(1)+' s':'Cut'):k==='sens'||k==='speed'?S[k].toFixed(2)+'×':Math.round(S[k]*100)+'%'}
-  $('auto').checked=S.auto;$('autoRes').checked=S.autoRes;save();
+  $('auto').checked=S.auto;$('autoRes').checked=S.autoRes;
+  [...$('rotList').children].forEach((b,i)=>{const on=inRot(i);b.classList.toggle('on',on);b.setAttribute('aria-pressed',on)});
+  $('autoN').value=S.autoN;$('autoPal').checked=S.autoPal;$('autoPalN').value=S.autoPalN;
+  $('autoN').disabled=!S.auto;$('rotList').style.opacity=S.auto?1:.5;$('autoPalN').disabled=!S.autoPal;
+  save();
 };
 const seg=(id,key)=>$(id).onclick=e=>{const b=e.target.closest('button');if(!b||b.disabled)return;S[key]=+b.dataset.i;sync()};
 seg('scenes','scene');$('aspects').onclick=e=>{const b=e.target.closest('button');if(!b)return;S.aspect=+b.dataset.i;sync();resize()};$('mirrors').onclick=e=>{const b=e.target.closest('button');if(!b)return;S.mirror=+b.dataset.i;S.mirAuto=false;sync()};$('mirAuto').onchange=e=>{S.mirAuto=e.target.checked;if(!S.mirAuto)S.mirror=BEST_MIR[S.scene];sync()};seg('outs','out');seg('shapes','shape');seg('pals','pal');
 for(const k of['sens','speed','qual','trails','glow','xdur'])$(k).oninput=e=>{S[k]=+e.target.value;if(k==='qual')resize();sync()};
 $('auto').onchange=e=>{S.auto=e.target.checked;sync()};
+$('autoN').onchange=e=>{S.autoN=+e.target.value;sync()};
+$('autoPal').onchange=e=>{S.autoPal=e.target.checked;sync()};
+$('autoPalN').onchange=e=>{S.autoPalN=+e.target.value;sync()};
+$('rotList').onclick=e=>{const b=e.target.closest('button');if(!b)return;const i=+b.dataset.i,off=new Set(S.rotOff||[]);off.has(i)?off.delete(i):off.add(i);S.rotOff=[...off].sort((a,b)=>a-b);if(off.size>=SCENES.length)toast('Every scene is left out, so the scene will stay put. Tap one to add it back.');sync()};
 $('autoRes').onchange=e=>{S.autoRes=e.target.checked;dyn=1;sync();resize()};
 const fs=()=>{const d=document;(d.fullscreenElement?d.exitFullscreen():d.documentElement.requestFullscreen()).catch(()=>toast('Fullscreen is not allowed in this viewer. Open the page on its own and press F.'))};
 $('fsBtn').onclick=fs;
@@ -660,6 +815,8 @@ addEventListener('keydown',e=>{
   if(e.target.tagName==='INPUT'&&e.target.type!=='range'&&e.target.type!=='checkbox')return;
   const k=e.key.toLowerCase();
   if(k>='1'&&k<='9'){S.scene=+k-1;sync()}
+  else if(k==='0'){S.scene=9;sync()}
+  else if(k==='-'){S.scene=10;sync()}
   else if(k==='v'){S.aspect=(S.aspect+1)%3;sync();resize()}
   else if(k==='m'){S.mirror=(mir()+1)%3;S.mirAuto=false;sync()}
   else if(k==='c'){S.pal=(S.pal+1)%PALS.length;sync()}
@@ -696,7 +853,8 @@ const frame=now=>{
   bAvg+=(rb-bAvg)*.05;
   if(live&&rb>bAvg*1.22+.04&&rb>.25&&now-lastBeat>280){
     beat=1;lastBeat=now;beats++;hueT+=.06;
-    if(S.auto&&beats%32===0){S.scene=(S.scene+1)%SCENES.length;sync()}
+    if(S.auto&&beats%S.autoN===0){const nx=nextScene();if(nx!==S.scene){S.scene=nx;sync()}}
+    if(S.autoPal&&beats%S.autoPalN===0){S.pal=(S.pal+1)%PALS.length;sync()}
   }
   beat*=Math.pow(.88,dt*60);hue+=(hueT-hue)*Math.min(1,dt*4);
   t+=dt*(.35+eB*.9+eM*.6)*S.speed;
@@ -709,7 +867,7 @@ const frame=now=>{
     if(!palNow)palNow={a:[...tp.a],b:[...tp.b],c:[...tp.c],d:[...tp.d]};
     const pk=1-Math.exp(-dt*3.5);
     for(const key of'abcd')for(let i=0;i<3;i++)palNow[key][i]+=(tp[key][i]-palNow[key][i])*pk;
-    const p=palNow,vals={R:[cv.width,cv.height],T:t,B:Math.min(eB,1.2),M:Math.min(eM,1.2),H:Math.min(eH,1.2),BT:beat,SC:S.scene,SH:S.shape,OUT:S.out,HUE:hue%1,TR:S.trails,GW:S.glow,MI:curMi,MP:prevMi,XF:xf,PA:p.a,PB:p.b,PC:p.c,PD:p.d};
+    const p=palNow,vals={R:[cv.width,cv.height],T:t,B:Math.min(eB,1.2),M:Math.min(eM,1.2),H:Math.min(eH,1.2),BT:beat,BC:live?beats:Math.floor(now/600),SC:S.scene,SH:S.shape,OUT:S.out,HUE:hue%1,TR:S.trails,GW:S.glow,MI:curMi,MP:prevMi,XF:xf,PA:p.a,PB:p.b,PC:p.c,PD:p.d};
     const use=(k,fb)=>{const g=P[k];gl.useProgram(g.pr);gl.bindFramebuffer(gl.FRAMEBUFFER,fb);for(const n of UN){const l=g.u[n];if(!l)continue;const v=vals[n];if(n==='R')gl.uniform2f(l,v[0],v[1]);else if(Array.isArray(v))gl.uniform3fv(l,v);else gl.uniform1f(l,v)}};
     const bind=(u,t)=>{gl.activeTexture(gl.TEXTURE0+u);gl.bindTexture(gl.TEXTURE_2D,t)};
     const cur=FB[1+ping],prev=FB[2-ping];

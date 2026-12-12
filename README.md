@@ -3,11 +3,11 @@
 A psychedelic visualizer for live music streams that reacts to sound. It's a single HTML file with no build step and no dependencies apart from Google Fonts.
 
 ## Scenes and looks
-- **Nine scenes:** Torus (bundles of thin multicolour strands swirling around a dark vortex on black, with an oil-slick sheen), Circuit (a glowing 3D microchip city seen from above; every component's height follows a frequency band, so the board moves like a 3D equalizer), Portal (nested, wavy star-shaped layers with a ribbed texture and rainbow edges, endlessly zooming into a bright core), Fractal (a raymarched 3D tunnel of neon-edged fractal blocks you fly through), Coral (a round, organic 3D fractal of iridescent bubbles), Mandala (a kaleidoscope with a spectrum ring), Tunnel, Spiral and Melt.
+- **Eleven scenes:** Rainbow Highway (a glowing seven-lane rainbow road winding through space toward a ringed planet, with lane pulses on the bass and sparkles on the highs), Galaxy (a spiral galaxy around a flaring sun, with orbiting planets and star systems that light up on the beat), Torus (bundles of thin multicolour strands swirling around a dark vortex on black, with an oil-slick sheen), Circuit (a glowing 3D microchip city seen from above; every component's height follows a frequency band, so the board moves like a 3D equalizer), Portal (nested, wavy star-shaped layers with a ribbed texture and rainbow edges, endlessly zooming into a bright core), Fractal (a raymarched 3D tunnel of neon-edged fractal blocks you fly through), Coral (a round, organic 3D fractal of iridescent bubbles), Mandala (a kaleidoscope with a spectrum ring), Tunnel, Spiral and Melt.
 - **Effects on every scene:** Mirror (off, left-right, or four-way; the **Auto** tick box, on by default, picks the best one for each scene), Trails (light streaks that linger), and Glow (bloom plus a colour-fringe split that kicks on the beat).
 - **Smooth transitions:** changing scene or mirror dissolves into the new look through flowing shapes with a soft glowing edge, and colour sets fade into each other. **Transition** sets the length (0 = hard cut, default 1.5 s).
 - **Five colour sets.**
-- **Reacts to the music:** the bass drives the pulsing and zoom, the mids drive the warping and the highs make it shimmer. Each beat shifts the colours, and it can switch to the next scene every 32 beats.
+- **Reacts to the music:** the bass drives the pulsing and zoom, the mids drive the warping and the highs make it shimmer. Each beat shifts the colours, and it can switch to the next scene every 8, 16, 32, 64 or 128 beats. You choose which scenes are in the rotation, and the colours can switch on their own beat count too.
 
 ## Output modes
 - **Green screen / Blue screen:** the visuals are drawn over pure `#00ff00` or `#0000ff` so you can key that colour out in OBS. Green (or blue) is removed from the visuals' own colours so the keyer won't cut holes in them. Pick where the visuals go: **Frame** (around the edges), **Halo** (a ring around you in the centre) or **Cutout** (a pattern across the screen).
@@ -45,7 +45,7 @@ Open **https://lowriskbtc.github.io/green-screen-trip/** in Safari (iPhone/iPad)
 ## Keys
 | Key | Action |
 | --- | --- |
-| 1–9 | Switch scene |
+| 1–9, 0, - | Switch scene (0 is Galaxy, - is Rainbow Highway) |
 | V | Canvas: fill, 16:9, 9:16 |
 | M | Mirror: off, mirror, quad (turns Auto off) |
 | C | Next colour set |

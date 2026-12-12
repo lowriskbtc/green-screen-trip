@@ -9,7 +9,7 @@ Nothing here goes live. OBS only sends to YouTube when you click **Start Streami
 
 ## 2. Check that the visuals move
 - Click **Demo beat**. You should hear a beat and see the visuals pulse with it.
-- Try scenes **1–9** (Fractal is 5, Coral is 6, Portal is 7, Circuit is 8, Torus is 9), press **M** to change the mirror (this turns off **Auto: best mirror for each scene**; tick it again to go back), press **C** to change the colours, and press **O** to switch between Full picture, Green screen and Blue screen.
+- Try scenes **1–9**, **0** and **-** (Fractal is 5, Coral is 6, Portal is 7, Circuit is 8, Torus is 9, Galaxy is 0, Rainbow Highway is -), press **M** to change the mirror (this turns off **Auto: best mirror for each scene**; tick it again to go back), press **C** to change the colours, and press **O** to switch between Full picture, Green screen and Blue screen.
 - Click **Demo beat** again to stop it.
 
 ## 3. Connect your audio interface
@@ -97,7 +97,7 @@ If there's a green screen behind you, the visuals can replace it. You, your keyb
 ## Keys
 | Key | Action |
 | --- | --- |
-| 1–9 | Switch scene |
+| 1–9, 0, - | Switch scene (0 is Galaxy, - is Rainbow Highway) |
 | V | Canvas: fill, 16:9, 9:16 |
 | M | Mirror: off, mirror, quad (turns Auto off) |
 | C | Next colour set |
