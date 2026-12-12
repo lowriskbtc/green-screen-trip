@@ -1,0 +1,71 @@
+# SOP: changing Green Screen Trip
+
+Everything lives in `index.html`. `main` is what the live link
+(https://lowriskbtc.github.io/green-screen-trip/) serves. Every push to `main`
+reaches it within 1–2 minutes, including on the streamer's machine.
+
+## Golden rules
+- **Never touch the `backup-2026-12-12` branch.** It's the frozen backup.
+- Check every change in **16:9, 9:16 and on a phone-sized screen** before pushing.
+- **Don't change what the stream setup relies on** (default output, Live input
+  behaviour on desktop, key bindings) without saying so.
+- **No console errors.** A shader compile error blanks every scene.
+
+## Adding a new scene (checklist)
+1. **Shader.** Add `vec3 myScene(vec2 p)` in the `fs` script, above `void main()`.
+   - `p` is centred, with height running from -0.5 to 0.5.
+   - Use `B`, `M`, `H` (bass, mids, highs), `BT` (beat flash), `BC` (beat count),
+     `T` (time, which speeds up with the music) and `pal()` (the current palette).
+   - **Handle tall frames:** `float asp=R.x/R.y,pt=smoothstep(1.1,.6,asp);`,
+     then use `pt` to narrow, zoom or rearrange the scene so it fits 9:16.
+2. **Register it** in five places:
+   - the scene chain in `main()`: `...:SC<N.5?prev(p):myScene(p);`
+   - `SCENES` (the button label)
+   - `BEST_MIR` (one entry per scene; see step 3)
+   - a key in the `keydown` handler
+   - the `<kbd>` help line
+3. **Pick the best mirror. Required, never skip it.**
+   ```
+   node tools/mirror-sheet.js index.html /tmp/mirror <sceneIndex>
+   ```
+   Open `/tmp/mirror/sheet.png`. It shows Off, Mirror and Quad in both 16:9 and 9:16.
+   Choose using these rules:
+   - **Off** for anything with a subject or direction: logos, text, faces, a
+     winding road, a single planet or sun, slanted rain. Mirroring doubles the
+     subject or leaves a seam down the middle.
+   - **Mirror** when left/right symmetry looks better and there's no visible seam:
+     tunnels, fractal flythroughs, organic shapes.
+   - **Quad** for patterns that are already radial or kaleidoscopic, when it
+     reads well in **both** 16:9 and 9:16.
+
+   Put the index in `BEST_MIR` (0 Off, 1 Mirror, 2 Quad) and add a row to the
+   table below with the reason.
+4. **Test** (Playwright with Chromium; swiftshader is fine):
+   - no page or console errors
+   - screenshots in 16:9, 9:16 and a phone size; not washed out to white, not too dark
+   - it reacts to the demo beat, and the transition into and out of the scene looks right
+5. **Docs:** update the scene count and description in `README.md`, the keys
+   tables in `README.md` and `TESTING.md`, and the scene list in TESTING.md
+   section 2.
+6. **Ship:** commit and push to `main`, then update the Claude artifact copy.
+   Tell the user what changed and what wasn't tested on real hardware.
+
+## Best-mirror decisions
+| # | Scene | Best | Why |
+|---|---|---|---|
+| 0 | Mandala | Off | Already a kaleidoscope; extra mirroring adds nothing |
+| 1 | Tunnel | Quad | Radial; quad symmetry tightens it |
+| 2 | Spiral | Off | Mirroring cancels the spiral's rotation |
+| 3 | Melt | Mirror | Organic; the mirror makes Rorschach shapes with no seam |
+| 4 | Fractal | Mirror | Symmetric flythrough looks better |
+| 5 | Coral | Mirror | Organic, seamless |
+| 6 | Portal | Off | Mirror splits the bright core into two "eyes"; Off keeps the swirl |
+| 7 | Circuit | Off | Mirroring makes the board look copy-pasted |
+| 8 | Torus | Quad | Ribbons form a strong four-way pattern |
+| 9 | Galaxy | Off | The sun, planets and travel direction double up when mirrored |
+| 10 | Rainbow Highway | Off | Mirror pinches the bends and loses the planet; Quad turns into stripes |
+| 11 | Stealie | Off | It's a logo: Mirror makes the bolt an "M", Quad makes a four-eyed skull |
+| 12 | Rain | Off | The slanted rain makes a V-seam, and the reflections double |
+
+All rows were checked against `tools/mirror-sheet.js` sheets on 2026-12-12.
+Re-run the sheet whenever you change a scene.
