@@ -124,7 +124,7 @@ body.dragging #drop{display:grid}
   <div class="seg" id="rotList" style="--n:4"></div>
   <div class="arow"><label class="chk"><input id="autoPal" type="checkbox"> Switch colours every</label><select id="autoPalN" class="mini" aria-label="Beats between colour changes"></select><span>beats</span></div>
   <div class="row" style="margin-top:12px"><button id="fsBtn">Fullscreen</button></div>
-  <p class="help"><kbd>1</kbd>–<kbd>9</kbd>, <kbd>0</kbd>, <kbd>-</kbd> scenes · <kbd>M</kbd> mirror · <kbd>V</kbd> canvas · <kbd>C</kbd> colours · <kbd>O</kbd> output · <kbd>H</kbd> hide · <kbd>F</kbd> fullscreen · <kbd>Space</kbd> play/pause. Controls fade while music plays; move the mouse to bring them back. For a live stream: press Live input and pick his audio interface, go fullscreen, then in OBS add a Window Capture of this browser with a Chroma Key filter (green or blue), layered above the camera. Full picture mode goes below the camera instead.</p>
+  <p class="help"><kbd>1</kbd>–<kbd>9</kbd>, <kbd>0</kbd>, <kbd>-</kbd>, <kbd>=</kbd> scenes · <kbd>M</kbd> mirror · <kbd>V</kbd> canvas · <kbd>C</kbd> colours · <kbd>O</kbd> output · <kbd>H</kbd> hide · <kbd>F</kbd> fullscreen · <kbd>Space</kbd> play/pause. Controls fade while music plays; move the mouse to bring them back. For a live stream: press Live input and pick his audio interface, go fullscreen, then in OBS add a Window Capture of this browser with a Chroma Key filter (green or blue), layered above the camera. Full picture mode goes below the camera instead.</p>
 </aside>
 <div id="toast" role="status"></div>
 <div id="drop">Drop a song to play it</div>
@@ -560,9 +560,99 @@ vec3 road(vec2 p){
   c+=pal(.55+T*.02)*exp(-abs(p.y-hz)*35.)*(.25+B*.35+BT*.3);
   return c*(1.-.3*dot(p,p));
 }
+vec3 fire(float x){x=max(x,0.);return vec3(1.25*x,.95*x*x,.55*x*x*x*x)*1.15;}
+vec3 lavaC(vec2 q,float hot){
+  vec2 w=vec2(fbm(q*3.1+vec2(0.,T*.12)),fbm(q*3.1+vec2(4.7,1.9)-vec2(T*.1,0.)));
+  float f=fbm(q*2.2+w*2.2+vec2(T*.03*(1.+M)));
+  float ln=pow(.5+.5*sin(f*13.+T*.6),5.);
+  vec3 a=hot>.5?mix(vec3(.5,.02,0.),vec3(1.,.4,.02),f*1.3):mix(vec3(.01,.1,.42),vec3(.12,.6,1.),f*1.3);
+  vec3 l=hot>.5?vec3(1.,.82,.22):vec3(.7,.95,1.);
+  return (a+l*ln*.5)*(.85+M*.35+BT*.15);
+}
+void bseg(vec2 q,vec2 a,vec2 b,float wa,float wb,inout float d,inout float sd){
+  vec2 pa=q-a,ba=b-a;float hh=clamp(dot(pa,ba)/dot(ba,ba),0.,1.);
+  float dd=length(pa-ba*hh)-mix(wa,wb,hh);
+  if(dd<d){d=dd;sd=ba.x*pa.y-ba.y*pa.x;}
+}
+float sdTrap(vec2 p,float r1,float r2,float he){
+  vec2 k1=vec2(r2,he),k2=vec2(r2-r1,2.*he);p.x=abs(p.x);
+  vec2 ca=vec2(p.x-min(p.x,(p.y<0.)?r1:r2),abs(p.y)-he);
+  vec2 cb=p-k1+k2*clamp(dot(k1-p,k2)/dot(k2,k2),0.,1.);
+  float sg=(cb.x<0.&&ca.y<0.)?-1.:1.;
+  return sg*sqrt(min(dot(ca,ca),dot(cb,cb)));
+}
+vec3 stl(vec2 p){
+  float asp=R.x/R.y,k=min(1.,asp);
+  float sc=k*(1.+.05*B+.035*BT);
+  vec2 q=p/sc*rot(sin(T*.23)*.05);
+  float aa=1.6/(R.y*sc),R0=.44,lw=.0055;
+  /* lava explosion behind */
+  vec2 bp=p/k;float br=length(bp);vec2 dir=bp/max(br,1e-4);
+  float f1=fbm(dir*1.7+vec2(br*2.4-T*1.1,br*1.6-T*.75));
+  float f2=fbm(dir*4.5+vec2(br*5.-T*2.2,-br*3.+T*1.3));
+  float heat=max(f1*1.5+f2*.7-.8,0.)*1.25*smoothstep(1.35,.42,br)*(.55+B*.75+BT*.4);
+  heat+=exp(-max(br-R0,0.)*11.)*.22*(.5+B);
+  heat=min(heat,1.15);
+  vec3 c=fire(heat);
+  c=mix(c,(c.r+c.g)*.6*pal(heat*.4+.05),.22);
+  c+=vec3(1.,.6,.2)*exp(-abs(br-(R0+(1.-BT)*.8))*40.)*BT*1.1;
+  float r=length(q);
+  /* neon tube around the circle */
+  c+=pal(.62+T*.03)*exp(-max(r-R0,0.)*45.)*(.2+B*.45+BT*.4)*step(R0,r);
+  if(r<R0+.03){
+    vec2 cc=vec2(0.,.04);float Rc=.375,yb=-.06;
+    float dCap=max(length(q-cc)-Rc,yb-q.y);
+    float dCh=(length((q-vec2(0.,-.1))/vec2(.33,.19))-1.)*.19;
+    vec2 jq=abs(q-vec2(0.,-.3))-vec2(.115,.06);
+    float dJ=length(max(jq,0.))+min(max(jq.x,jq.y),0.)-.03;
+    float hk=clamp(.5+.5*(dJ-dCh)/.07,0.,1.);
+    float dFace=mix(dJ,dCh,hk)-.07*hk*(1.-hk);
+    float dS=min(dCap,dFace);
+    float dB=max(length(q-cc)-(Rc-.042),(yb+.035)-q.y);
+    vec2 A=vec2(.29,.37),ax=normalize(vec2(-.52,-.42));
+    float bt=dot(q-A,ax),bu=ax.x*(q.y-A.y)-ax.y*(q.x-A.x);
+    float L=.74,zg;
+    if(bt<.27)zg=mix(0.,.14,bt/.27);
+    else if(bt<.34)zg=mix(.14,-.05,(bt-.27)/.07);
+    else if(bt<.56)zg=mix(-.05,.10,(bt-.34)/.22);
+    else if(bt<.62)zg=mix(.10,-.03,(bt-.56)/.06);
+    else zg=mix(-.03,.04,clamp((bt-.62)/(L-.62),0.,1.));
+    float bw=mix(.085,.005,clamp(bt/L,0.,1.));
+    float sd=bu-zg;
+    float dBo=max(abs(sd)-bw,max(-bt-.2,bt-L));
+    float hot=dB<0.?(sd<0.?1.:0.):(q.x<0.?0.:1.);
+    vec3 ic=lavaC(q,hot);
+    float mS=smoothstep(aa,-aa,dS),mB=smoothstep(aa,-aa,dB);
+    vec3 W=vec3(1.,.97,.9)*(.88+.22*BT);
+    ic=mix(ic,W,mS*(1.-mB));
+    float mBo=smoothstep(aa,-aa,dBo)*mB;
+    ic=mix(ic,vec3(1.,1.,.95)*(1.15+BT*1.1+H*.35),mBo);
+    /* eyes, nose and teeth */
+    vec2 e=vec2(abs(q.x),q.y)-vec2(.135,-.125);e*=rot(-.25);
+    float dE=(length(e/vec2(.09,.052))-1.)*.05;
+    vec2 n=vec2(abs(q.x),q.y)-vec2(.024,-.205);n*=rot(.35);
+    float dN=(length(n/vec2(.017,.034))-1.)*.017;
+    vec3 eg=(q.x<0.?vec3(.15,.55,1.):vec3(1.,.35,.05))*(.25+H*1.3+BT*.9);
+    ic=mix(ic,vec3(.015)+eg*smoothstep(0.,-.05,dE),smoothstep(aa,-aa,dE));
+    ic=mix(ic,vec3(.015),smoothstep(aa,-aa,dN));
+    vec2 tq=q-vec2(0.,-.31);
+    float dT=max(abs(tq.x)-.12,abs(tq.y)-.045);
+    float gap=min(abs(fract(tq.x/.04+.5)-.5)*.04,abs(tq.y));
+    float lines=max(smoothstep(lw+aa,lw-aa,abs(dS)),smoothstep(lw+aa,lw-aa,abs(dB)));
+    lines=max(lines,smoothstep(lw+aa,lw-aa,abs(dBo))*mB);
+    lines=max(lines,smoothstep(lw+aa,lw-aa,abs(dE)));
+    lines=max(lines,smoothstep(lw+aa,lw-aa,abs(dT)));
+    lines=max(lines,smoothstep(lw*.7+aa,lw*.7-aa,gap)*step(dT,0.));
+    ic=mix(ic,vec3(.01),lines);
+    float mC=smoothstep(R0+aa,R0-aa,r);
+    c=mix(c,ic,mC);
+    c=mix(c,vec3(1.,.95,1.)*(.9+B*.6+BT*.6),smoothstep(lw*1.4+aa,lw*1.4-aa,abs(r-R0)));
+  }
+  return c;
+}
 void main(){
   vec2 p=(gl_FragCoord.xy-.5*R)/R.y;
-  vec3 c=SC<.5?kal(p):SC<1.5?tun(p):SC<2.5?spi(p):SC<3.5?melt(p):SC<4.5?fra(p):SC<5.5?cor(p):SC<6.5?por(p):SC<7.5?chip(p):SC<8.5?tor(p):SC<9.5?gal(p):road(p);
+  vec3 c=SC<.5?kal(p):SC<1.5?tun(p):SC<2.5?spi(p):SC<3.5?melt(p):SC<4.5?fra(p):SC<5.5?cor(p):SC<6.5?por(p):SC<7.5?chip(p):SC<8.5?tor(p):SC<9.5?gal(p):SC<10.5?road(p):stl(p);
   c=1.-exp(-max(c,0.)*1.35);
   gl_FragColor=vec4(c,1.);
 }
@@ -638,11 +728,11 @@ void main(){
 <script>
 {
 const $=id=>document.getElementById(id);
-const SCENES=['Mandala','Tunnel','Spiral','Melt','Fractal','Coral','Portal','Circuit','Torus','Galaxy','Rainbow Highway'];
+const SCENES=['Mandala','Tunnel','Spiral','Melt','Fractal','Coral','Portal','Circuit','Torus','Galaxy','Rainbow Highway','Stealie'];
 const ASPECTS=['Fill window','16:9','9:16'];
 const MIRRORS=['Off','Mirror','Quad'];
 /* best mirror per scene: Mandala Off, Tunnel Quad, Spiral Off, Melt Mirror, Fractal Mirror, Coral Mirror, Portal Off, Circuit Off, Torus Quad */
-const BEST_MIR=[0,2,0,1,1,1,0,0,2,0,0];
+const BEST_MIR=[0,2,0,1,1,1,0,0,2,0,0,0];
 const mir=()=>S.mirAuto?BEST_MIR[S.scene]:S.mirror;
 const OUTS=['Full picture','Green screen','Blue screen'];
 const SHAPES=['Frame','Halo','Cutout'];
@@ -861,6 +951,7 @@ addEventListener('keydown',e=>{
   if(k>='1'&&k<='9'){S.scene=+k-1;sync()}
   else if(k==='0'){S.scene=9;sync()}
   else if(k==='-'){S.scene=10;sync()}
+  else if(k==='='){S.scene=11;sync()}
   else if(k==='v'){S.aspect=(S.aspect+1)%3;sync();resize()}
   else if(k==='m'){S.mirror=(mir()+1)%3;S.mirAuto=false;sync()}
   else if(k==='c'){S.pal=(S.pal+1)%PALS.length;sync()}
