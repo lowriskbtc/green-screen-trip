@@ -420,11 +420,39 @@ vec3 planet(vec3 c,vec2 p,vec2 pp,float pr,float fi,float lt,vec2 sun){
   }
   return c;
 }
+vec3 warp(vec2 p,vec2 vp){
+  vec2 d=p-vp;float r=length(d)+1e-4,a=atan(d.y,d.x),lr=log(r);
+  vec3 col=vec3(0.);
+  float sh=.035+.12*B+.12*BT;
+  for(int L=0;L<3;L++){
+    float fl=float(L),N=56.+fl*36.,K=2.6;
+    vec2 g=vec2(a/6.2832*N,lr*K-T*(1.1+fl*.45));
+    vec2 id=floor(g),f=fract(g);
+    float on=step(.9-fl*.03,h(id+fl*17.));
+    float ca=.3+.4*h(id+fl*17.+3.1);
+    float da=(f.x-ca)*6.2832/N*r;
+    float dr=max(abs(f.y-.5)-sh,0.)/K*r;
+    float w=.0008+.0022*r*(1.+fl*.4);
+    float tail=mix(.25,1.,smoothstep(.5-sh,.5+sh,f.y));
+    vec3 tint=mix(vec3(.75,.85,1.),pal(h(id+fl*5.)*.6+.3),.35);
+    col+=tint*on*tail*exp(-(da*da+dr*dr)/(w*w))*smoothstep(.1,.55,r)*(.3+fl*.2)*(.6+H*.7+BT*.5);
+  }
+  vec2 dir=d/r;
+  float neb=fbm(dir*1.7+vec2(lr*1.3-T*.22,lr*.7-T*.13));
+  col+=pal(neb*.8+dir.y*.15+.55)*pow(neb,3.)*.35*smoothstep(.05,.6,r)*(.6+M*.6);
+  return col;
+}
 vec3 gal(vec2 p){
-  p*=rot(sin(T*.03)*.15);
-  float tl=.42+.05*sin(T*.04);
+  vec2 sp=p;
+  float asp=R.x/R.y,pt=smoothstep(1.1,.6,asp);
+  float zm=(1.+.22*sin(T*.047))*mix(1.,.62,pt);
+  vec2 o=vec2(sin(T*.031)*(1.-pt*.6),sin(T*.023+1.3)*.6)*.1;
+  vec2 vp=vec2(sin(T*.043+2.)*.14*(1.-pt*.5),sin(T*.037)*.08);
+  p=(p-o)/zm*rot(T*.015+sin(T*.03)*.15);
+  float tl=.42+.16*sin(T*.04);
   vec3 c=vec3(.004,.003,.012);
-  c+=stars(p,22.,.86,0.)+stars(p*rot(.7),48.,.9,9.)*.6;
+  c+=stars(p,22.,.86,0.)*.6+stars(sp*rot(.7)+o*.3,48.,.9,9.)*.5;
+  c+=warp(sp,vp);
   vec2 g=vec2(p.x,p.y/tl);
   float r=length(g),a=atan(g.y,g.x);
   float arm=a-log(r+.05)*2.3+T*.04*(1.+M);
@@ -485,7 +513,7 @@ vec3 gal(vec2 p){
       c+=vec3(.85,.88,1.)*(exp(-dm*dm*60000.)*.9+exp(-dm*120.)*.05*(1.+lt));
     }
   }
-  return c*(1.-.35*dot(p,p));
+  return c*(1.-.35*dot(sp,sp));
 }
 vec3 hsv(float h){return clamp(abs(mod(h*6.+vec3(0.,4.,2.),6.)-3.)-1.,0.,1.);}
 float rcx(float z){return sin(z*.33)*.9+sin(z*.12+1.)*1.3;}
