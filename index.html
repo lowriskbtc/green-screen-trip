@@ -2,9 +2,17 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#170c26">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Screen Trip">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-192.png">
 <title>Green Screen Trip</title>
-<meta name="claude:search" content="A psychedelic, audio-reactive music visualizer that draws raymarched 3D fractal tunnels (neon blocks or iridescent coral bubbles), a zooming portal of wavy rainbow star layers, a glowing 3D circuit-board city whose pillars dance like an equalizer, swirling iridescent torus ribbons on black, kaleidoscope mandalas, warp tunnels, hypnotic spirals and liquid melt patterns that pulse with a song's bass, mids and highs. It can paint the visuals over a pure chroma-key green or blue background so a streamer or musician can key them over their camera, or fill the whole frame as a backdrop, in landscape or vertical 9:16 for Shorts. Made for live music streams: in a local copy it listens to a microphone or audio interface, or to tab audio; it can also play a song file or a built-in demo beat. Similar to Winamp-style visualizers and VJ software.">
+<meta name="claude:search" content="A psychedelic, audio-reactive music visualizer that draws raymarched 3D fractal tunnels (neon blocks or iridescent coral bubbles), a zooming portal of wavy rainbow star layers, a glowing 3D circuit-board city whose pillars dance like an equalizer, swirling iridescent torus ribbons on black, kaleidoscope mandalas, warp tunnels, hypnotic spirals and liquid melt patterns that pulse with a song's bass, mids and highs. It can paint the visuals over a pure chroma-key green or blue background so a streamer or musician can key them over their camera, or fill the whole frame as a backdrop, in landscape or vertical 9:16 for Shorts. Made for live music streams: in a local copy it listens to a microphone or audio interface, or to tab audio; it can also play a song file or a built-in demo beat, and installs to a phone home screen as a fullscreen app. Similar to Winamp-style visualizers and VJ software.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Syne:wght@700;800&family=Manrope:wght@400;600;700&display=swap">
 <style>
@@ -57,7 +65,8 @@ kbd{font:600 12px Manrope,sans-serif;border:1px solid var(--line);border-radius:
 #toast.show{opacity:1}
 #drop{position:fixed;inset:0;display:none;place-items:center;font:800 34px Syne,sans-serif;background:rgba(23,12,38,.7);z-index:4}
 body.dragging #drop{display:grid}
-@media(max-width:600px){#ui{left:12px;right:12px;bottom:12px;width:auto;max-height:52%}h1{font-size:22px}}
+@media(max-width:600px){#ui{left:max(12px,env(safe-area-inset-left));right:max(12px,env(safe-area-inset-right));bottom:max(12px,env(safe-area-inset-bottom));width:auto;max-height:52%}h1{font-size:22px}}
+#toast{top:max(18px,env(safe-area-inset-top))}
 @media(prefers-reduced-motion:reduce){#ui,#toast{transition:none}}
 </style>
 </head>
@@ -472,7 +481,7 @@ const PALS=[
 ];
 const KEY='gst-v1';
 let S={aspect:0,scene:4,trails:.5,glow:.7,mirror:1,mirAuto:true,xdur:1.5,pal:0,out:1,shape:0,sens:1.2,speed:1,qual:1,autoRes:true,auto:true};
-try{Object.assign(S,JSON.parse(localStorage.getItem(KEY)||'{}'))}catch(e){}
+try{const sv=localStorage.getItem(KEY);if(sv)Object.assign(S,JSON.parse(sv));else if(matchMedia('(pointer:coarse)').matches)S.out=0}catch(e){}
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
 
 const toastEl=$('toast');let toastT;
@@ -507,12 +516,13 @@ if(gl){
   for(let i=0;i<4;i++){const t=gl.createTexture(),f=gl.createFramebuffer();FB.push({t,f})}
   FB.size=(w,h)=>FB.forEach(o=>{gl.bindTexture(gl.TEXTURE_2D,o.t);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,w,h,0,gl.RGBA,gl.UNSIGNED_BYTE,null);tp();gl.bindFramebuffer(gl.FRAMEBUFFER,o.f);gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,o.t,0);gl.clearColor(0,0,0,1);gl.clear(gl.COLOR_BUFFER_BIT)});
 }
-let dyn=1;
+const TOUCH=matchMedia('(pointer:coarse)').matches;
+let dyn=TOUCH?.6:1;
 const resize=()=>{
   let W=innerWidth,H=innerHeight,w=W,h=H;
   if(S.aspect){const ar=S.aspect===1?16/9:9/16;w=Math.min(W,H*ar);h=w/ar}
   Object.assign(cv.style,{width:w+'px',height:h+'px',left:(W-w)/2+'px',top:(H-h)/2+'px'});
-  const k=Math.min(S.qual*(S.autoRes?dyn:1)*(window.devicePixelRatio||1),4096/Math.max(w,h));
+  const k=Math.min(S.qual*(S.autoRes?dyn:1)*Math.min(window.devicePixelRatio||1,2),4096/Math.max(w,h));
   cv.width=Math.max(2,Math.round(w*k));cv.height=Math.max(2,Math.round(h*k));
   const ri=$('resInfo');if(ri)ri.textContent='Rendering '+cv.width+'×'+cv.height+(S.autoRes&&dyn<1?' (lowered to keep it smooth)':'');if(gl){FB.size(cv.width,cv.height);gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.viewport(0,0,cv.width,cv.height)}};
 const ro=new ResizeObserver(resize);ro.observe(document.body);
@@ -530,7 +540,10 @@ const stopAll=()=>{
   if(stream){stream.getTracks().forEach(t=>t.stop());stream=null}
   ['fileBtn','demoBtn','micBtn','tabBtn'].forEach(i=>$(i).classList.remove('on'));
 };
-const setMode=(m,btn,msg)=>{mode=m;$('dev').hidden=m!=='stream'||btn!=='micBtn'||$('dev').options.length<2;if(btn)$(btn).classList.add('on');status(msg);au.hidden=m!=='file'};
+let wake=null;
+const keepAwake=()=>{if(mode!=='idle'&&!wake&&navigator.wakeLock&&document.visibilityState==='visible')navigator.wakeLock.request('screen').then(w=>{wake=w;w.addEventListener('release',()=>{wake=null})}).catch(()=>{})};
+document.addEventListener('visibilitychange',keepAwake);
+const setMode=(m,btn,msg)=>{mode=m;if(m==='idle'&&wake){wake.release();wake=null}else keepAwake();$('dev').hidden=m!=='stream'||btn!=='micBtn'||$('dev').options.length<2;if(btn)$(btn).classList.add('on');status(msg);au.hidden=m!=='file'};
 
 const playFile=f=>{
   if(!f)return;ensureAC();stopAll();
@@ -561,6 +574,7 @@ const openInput=async id=>{
 };
 $('micBtn').onclick=()=>openInput(S.dev);
 $('dev').onchange=e=>{S.dev=e.target.value;save();openInput(S.dev)};
+if(!(navigator.mediaDevices&&navigator.mediaDevices.getDisplayMedia))$('tabBtn').hidden=true;
 $('tabBtn').onclick=async()=>{
   ensureAC();
   try{
@@ -630,7 +644,14 @@ $('auto').onchange=e=>{S.auto=e.target.checked;sync()};
 $('autoRes').onchange=e=>{S.autoRes=e.target.checked;dyn=1;sync();resize()};
 const fs=()=>{const d=document;(d.fullscreenElement?d.exitFullscreen():d.documentElement.requestFullscreen()).catch(()=>toast('Fullscreen is not allowed in this viewer. Open the page on its own and press F.'))};
 $('fsBtn').onclick=fs;
-$('hideBtn').onclick=()=>{document.body.classList.add('pinned');toast('Controls hidden. Press H to bring them back.')};
+$('hideBtn').onclick=()=>{document.body.classList.add('pinned');toast(TOUCH?'Controls hidden. Tap the screen to bring them back.':'Controls hidden. Tap the screen or press H to bring them back.')};
+let tapX=0,tapY=0;
+cv.addEventListener('pointerdown',e=>{tapX=e.clientX;tapY=e.clientY});
+cv.addEventListener('pointerup',e=>{
+  if(Math.hypot(e.clientX-tapX,e.clientY-tapY)>12)return;
+  const b=document.body.classList;lastMove=performance.now();
+  if(b.contains('pinned')||b.contains('idle')){b.remove('pinned','idle')}else{b.add('pinned')}
+});
 
 /* auto-hide while music plays */
 let lastMove=performance.now();

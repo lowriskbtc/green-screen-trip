@@ -30,6 +30,18 @@ For a step-by-step Mac and OBS walkthrough, including how to test privately befo
    - Green screen or Blue screen mode: put it above your camera and add a **Chroma Key** filter set to that colour.
    - Full picture mode: put it below your camera instead.
 
+## On a phone or tablet
+Open **https://lowriskbtc.github.io/green-screen-trip/** in Safari (iPhone/iPad) or Chrome (Android).
+
+- **Install it as an app** for true fullscreen with no browser bars:
+  - iPhone/iPad: **Share → Add to Home Screen**
+  - Android: **⋮ menu → Add to Home screen** (or **Install app**)
+- **Tap the screen** to hide or show the controls.
+- **Sound:** Demo beat, Song file (picks from Files), or Live input (the phone's mic). Tab audio isn't available on phones.
+- The screen stays awake while sound is running.
+- Phones start in **Full picture**, and auto resolution keeps the heavy scenes (Fractal, Coral, Circuit) smooth. Lighter scenes look sharpest on older phones.
+- **iPhone:** if Demo beat or a song is silent, check the ring/silent switch.
+
 ## Keys
 | Key | Action |
 | --- | --- |
