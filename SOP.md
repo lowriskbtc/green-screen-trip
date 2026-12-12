@@ -49,6 +49,12 @@ reaches it within 1–2 minutes, including on the streamer's machine.
      it for dark neon scenes.
    - **Speed:** 0.8–0.9 for dense or detailed scenes; 1.1–1.15 for travel scenes.
    Add a row to the effects table below.
+   **Scenes that remember earlier frames** (Warp, Alive) don't draw from scratch.
+   Warp ping-pongs between `FB[4]` and `FB[5]` (shader `fs4`). Alive runs
+   `fs5` several times per frame on its own grid, `RDB`, which packs each value
+   into two 8-bit channels so it works without float textures. Both only run
+   while the scene is on screen or fading out (`need(n)` in the frame loop).
+   A new scene of this kind needs its own buffer and a `need()` block.
 4. **Test** (Playwright with Chromium; swiftshader is fine):
    - no page or console errors
    - screenshots in 16:9, 9:16 and a phone size; not washed out to white, not too dark
@@ -75,6 +81,9 @@ reaches it within 1–2 minutes, including on the streamer's machine.
 | 10 | Rainbow Highway | Off | Mirror pinches the bends and loses the planet; Quad turns into stripes |
 | 11 | Stealie | Off | It's a logo: Mirror makes the bolt an "M", Quad makes a four-eyed skull |
 | 12 | Rain | Off | The slanted rain makes a V-seam, and the reflections double |
+| 13 | Warp | Mirror | Symmetric smoke looks designed and psychedelic, with no seam (like MilkDrop's symmetric presets) |
+| 14 | Hyperbolic | Off | Mirroring cuts a seam through the moving tiling |
+| 15 | Alive | Off | Free growth is the point; mirroring adds a center line in 9:16 |
 
 All rows were checked against `tools/mirror-sheet.js` sheets on 2026-12-12.
 Re-run the sheet whenever you change a scene.
@@ -99,3 +108,6 @@ Values ease in during the transition.
 | 10 | Rainbow Highway | .25 | .75 | 1.15 | Crisp lanes, a sense of speed |
 | 11 | Stealie | .2 | .55 | .9 | It's a logo, so keep it sharp |
 | 12 | Rain | .35 | .85 | 1 | Neon glow; light trails lengthen the streaks |
+| 13 | Warp | .1 | .35 | 1 | Has its own feedback; extra trails and glow saturate it to white |
+| 14 | Hyperbolic | .2 | .45 | 1 | Thin neon edges; more glow washes out the center |
+| 15 | Alive | .15 | .45 | 1 | Speed sets simulation steps per frame; low glow keeps the cells defined |
