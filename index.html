@@ -124,7 +124,7 @@ body.dragging #drop{display:grid}
   <div class="seg" id="rotList" style="--n:4"></div>
   <div class="arow"><label class="chk"><input id="autoPal" type="checkbox"> Switch colours every</label><select id="autoPalN" class="mini" aria-label="Beats between colour changes"></select><span>beats</span></div>
   <div class="row" style="margin-top:12px"><button id="fsBtn">Fullscreen</button></div>
-  <p class="help"><kbd>1</kbd>–<kbd>9</kbd>, <kbd>0</kbd>, <kbd>-</kbd>, <kbd>=</kbd> scenes · <kbd>M</kbd> mirror · <kbd>V</kbd> canvas · <kbd>C</kbd> colours · <kbd>O</kbd> output · <kbd>H</kbd> hide · <kbd>F</kbd> fullscreen · <kbd>Space</kbd> play/pause. Controls fade while music plays; move the mouse to bring them back. For a live stream: press Live input and pick his audio interface, go fullscreen, then in OBS add a Window Capture of this browser with a Chroma Key filter (green or blue), layered above the camera. Full picture mode goes below the camera instead.</p>
+  <p class="help"><kbd>1</kbd>–<kbd>9</kbd>, <kbd>0</kbd>, <kbd>-</kbd>, <kbd>=</kbd>, <kbd>R</kbd> scenes · <kbd>M</kbd> mirror · <kbd>V</kbd> canvas · <kbd>C</kbd> colours · <kbd>O</kbd> output · <kbd>H</kbd> hide · <kbd>F</kbd> fullscreen · <kbd>Space</kbd> play/pause. Controls fade while music plays; move the mouse to bring them back. For a live stream: press Live input and pick his audio interface, go fullscreen, then in OBS add a Window Capture of this browser with a Chroma Key filter (green or blue), layered above the camera. Full picture mode goes below the camera instead.</p>
 </aside>
 <div id="toast" role="status"></div>
 <div id="drop">Drop a song to play it</div>
@@ -650,9 +650,79 @@ vec3 stl(vec2 p){
   }
   return c;
 }
+vec3 rsky(vec2 s,float hz,float kx){
+  vec3 c=mix(vec3(.012,.01,.03),pal(.72)*.07,smoothstep(.75,hz,s.y));
+  for(int i=0;i<7;i++){
+    float fi=float(i);
+    float xi=((fi-3.)*.24+(h(vec2(fi,2.))-.5)*.12)*kx;
+    float top=hz+.06+.28*h(vec2(fi,5.));
+    float lv=i==0||i==3||i==6?B:(i==1||i==4?M:H);
+    float col=exp(-abs(s.x-xi)*(70.-lv*25.))*smoothstep(top+.02,top-.04,s.y)*step(hz-.01,s.y);
+    float halo=exp(-length((s-vec2(xi,(hz+top)*.5))*vec2(1.,.6))*6.);
+    c+=pal(fi*.14+.05)*(col*(.5+lv*1.3+BT*.4)+halo*.06*(.5+lv));
+  }
+  c+=pal(.55)*exp(-abs(s.y-hz)*40.)*.12;
+  return c;
+}
+float rainL(vec2 p,float sc,float sp,float seed){
+  vec2 q=p*rot(.1);q.y+=T*sp;
+  vec2 g=vec2(q.x*sc,q.y*sc*.055),id=floor(g),f=fract(g);
+  float on=step(.62-H*.25,h(id+seed));
+  float x0=.2+.6*h(id+seed+2.),y0=.25+.5*h(id+seed+5.);
+  float ln=exp(-pow((f.x-x0)/sc/.0009,2.));
+  float sg=smoothstep(y0-.45,y0,f.y)*smoothstep(y0+.06,y0,f.y);
+  return on*ln*sg;
+}
+vec3 rainS(vec2 p){
+  float asp=R.x/R.y,pt=smoothstep(1.1,.6,asp);
+  float hz=.1+.12*pt;
+  float kx=mix(1.,.4,pt);
+  vec3 c=rsky(p,hz,kx);
+  float yy=hz-p.y;
+  if(yy>0.){
+    float z=.22/yy;
+    vec2 w=vec2(p.x*z,z)*3.;
+    vec2 gr=vec2(0.);float spl=0.;
+    vec2 cid=floor(w);
+    for(int j=-1;j<=1;j++)for(int i=-1;i<=1;i++){
+      vec2 id=cid+vec2(float(i),float(j));
+      vec2 cc=id+.2+.6*vec2(h(id+3.1),h(id+7.3));
+      float rate=.4+.35*h(id+1.7);
+      float ph=fract(T*rate+h(id));
+      float cyc=floor(T*rate+h(id));
+      float on=step(.55-M*.35,h(id+cyc*1.31));
+      vec2 dv=w-cc;float d=length(dv);
+      float x=d-ph*1.1;
+      float env=exp(-x*x*40.)*(1.-ph)*(1.-ph)*on;
+      gr+=cos(x*30.)*env*dv/max(d,1e-3);
+      spl+=exp(-d*d*2500.)*smoothstep(.1,0.,ph)*on;
+    }
+    float bseed=floor(BC);
+    vec2 bc=vec2((h(vec2(bseed,1.))-.5)*1.6,.9+h(vec2(bseed,2.))*1.6)*3.;
+    vec2 bd=w-bc;float bdl=length(bd);
+    float bx=bdl-(1.-BT)*2.6;
+    float benv=exp(-bx*bx*8.)*BT;
+    gr+=cos(bx*12.)*benv*bd/max(bdl,1e-3)*1.5;
+    float amp=(.6+B*.9)*exp(-z*.18);
+    gr*=amp;
+    vec2 rp=vec2(p.x,2.*hz-p.y)+gr*.09/(1.+z*.3);
+    float fres=.35+.5*pow(1.-clamp(yy*1.6,0.,1.),3.);
+    vec3 wc=vec3(.006,.008,.018)+rsky(rp,hz,kx)*fres;
+    vec3 n=normalize(vec3(-gr,1.));
+    wc+=pal(.6+p.x*.3)*pow(max(dot(n,normalize(vec3(.2,.6,.5))),0.),24.)*length(gr)*.6;
+    float gl=length(gr);
+    wc+=(rsky(vec2(p.x,hz+.08),hz,kx)*.9+vec3(.08,.1,.16))*gl*.9;
+    wc+=vec3(.9,.95,1.)*spl*(.6+H)*exp(-z*.2);
+    wc+=pal(.15)*benv*exp(-z*.2)*.25;
+    c=wc*smoothstep(0.,.01,yy)+c*(1.-smoothstep(0.,.01,yy));
+  }
+  float rl=rainL(p,55.,1.6,0.)*.55+rainL(p,90.,1.15,7.)*.35+rainL(p,32.,2.2,13.)*.8;
+  c+=mix(vec3(.75,.85,1.),pal(.6),.3)*rl*(.6+H*1.+BT*.3);
+  return c*(1.-.25*dot(p,p));
+}
 void main(){
   vec2 p=(gl_FragCoord.xy-.5*R)/R.y;
-  vec3 c=SC<.5?kal(p):SC<1.5?tun(p):SC<2.5?spi(p):SC<3.5?melt(p):SC<4.5?fra(p):SC<5.5?cor(p):SC<6.5?por(p):SC<7.5?chip(p):SC<8.5?tor(p):SC<9.5?gal(p):SC<10.5?road(p):stl(p);
+  vec3 c=SC<.5?kal(p):SC<1.5?tun(p):SC<2.5?spi(p):SC<3.5?melt(p):SC<4.5?fra(p):SC<5.5?cor(p):SC<6.5?por(p):SC<7.5?chip(p):SC<8.5?tor(p):SC<9.5?gal(p):SC<10.5?road(p):SC<11.5?stl(p):rainS(p);
   c=1.-exp(-max(c,0.)*1.35);
   gl_FragColor=vec4(c,1.);
 }
@@ -728,11 +798,11 @@ void main(){
 <script>
 {
 const $=id=>document.getElementById(id);
-const SCENES=['Mandala','Tunnel','Spiral','Melt','Fractal','Coral','Portal','Circuit','Torus','Galaxy','Rainbow Highway','Stealie'];
+const SCENES=['Mandala','Tunnel','Spiral','Melt','Fractal','Coral','Portal','Circuit','Torus','Galaxy','Rainbow Highway','Stealie','Rain'];
 const ASPECTS=['Fill window','16:9','9:16'];
 const MIRRORS=['Off','Mirror','Quad'];
 /* best mirror per scene: Mandala Off, Tunnel Quad, Spiral Off, Melt Mirror, Fractal Mirror, Coral Mirror, Portal Off, Circuit Off, Torus Quad */
-const BEST_MIR=[0,2,0,1,1,1,0,0,2,0,0,0];
+const BEST_MIR=[0,2,0,1,1,1,0,0,2,0,0,0,0];
 const mir=()=>S.mirAuto?BEST_MIR[S.scene]:S.mirror;
 const OUTS=['Full picture','Green screen','Blue screen'];
 const SHAPES=['Frame','Halo','Cutout'];
@@ -952,6 +1022,7 @@ addEventListener('keydown',e=>{
   else if(k==='0'){S.scene=9;sync()}
   else if(k==='-'){S.scene=10;sync()}
   else if(k==='='){S.scene=11;sync()}
+  else if(k==='r'){S.scene=12;sync()}
   else if(k==='v'){S.aspect=(S.aspect+1)%3;sync();resize()}
   else if(k==='m'){S.mirror=(mir()+1)%3;S.mirAuto=false;sync()}
   else if(k==='c'){S.pal=(S.pal+1)%PALS.length;sync()}
