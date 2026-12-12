@@ -37,7 +37,13 @@ Open **https://lowriskbtc.github.io/green-screen-trip/** in Safari (iPhone/iPad)
   - iPhone/iPad: **Share → Add to Home Screen**
   - Android: **⋮ menu → Add to Home screen** (or **Install app**)
 - **Tap the screen** to hide or show the controls.
-- **Sound:** Demo beat, Song file (picks from Files), or Live input (the phone's mic). Tab audio isn't available on phones.
+- **Sound:** Demo beat, Song file (picks from Files), or **Phone mic**. Tab audio isn't available on phones.
+- **Phone mic** listens to whatever is playing in the room (speakers, a live band, a party) and uses it for the beat:
+  1. Tap **Phone mic** and allow the microphone when asked.
+  2. **Auto level** (on by default on phones) adapts to how loud the room is, so it reacts whether the music is quiet or loud. Turn it off and use **Sensitivity** if you'd rather set it by hand.
+  3. Point the bottom of the phone (where the mic is) toward the speakers. The Bass/Mids/Highs bars show what it hears.
+  4. If you refused the mic by mistake: iPhone, tap **aA** in the address bar, then **Website Settings → Microphone → Allow**; Android, tap the icon left of the address, then **Permissions → Microphone**.
+  The mic only works from the github.io link, not inside the Claude preview.
 - The screen stays awake while sound is running.
 - Phones start in **Full picture**, and auto resolution keeps the heavy scenes (Fractal, Coral, Circuit) smooth. Lighter scenes look sharpest on older phones.
 - **iPhone:** if Demo beat or a song is silent, check the ring/silent switch.
