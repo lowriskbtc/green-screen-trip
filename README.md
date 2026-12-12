@@ -7,6 +7,7 @@ A psychedelic visualizer for live music streams that reacts to sound. It's a sin
 - **Effects on every scene:** Mirror (off, left-right, or four-way; the **Auto** tick box, on by default, picks the best one for each scene), Trails (light streaks that linger), and Glow (bloom plus a colour-fringe split that kicks on the beat).
 - **Smooth transitions:** changing scene or mirror dissolves into the new look through flowing shapes with a soft glowing edge, and colour sets fade into each other. **Transition** sets the length (0 = hard cut, default 1.5 s).
 - **Five colour sets.**
+- **Auto effects:** each scene has tuned trails, glow and speed (tick **Auto: best trails, glow and speed**, on by default). Move one of those sliders and it remembers your own setting for that scene; the others keep theirs. Ticking Auto again goes back to the tuned values without deleting your settings.
 - **Reacts to the music:** the bass drives the pulsing and zoom, the mids drive the warping and the highs make it shimmer. Each beat shifts the colours, and it can switch to the next scene every 8, 16, 32, 64 or 128 beats. You choose which scenes are in the rotation, and the colours can switch on their own beat count too.
 
 ## Output modes

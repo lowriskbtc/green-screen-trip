@@ -22,6 +22,7 @@ reaches it within 1–2 minutes, including on the streamer's machine.
    - the scene chain in `main()`: `...:SC<N.5?prev(p):myScene(p);`
    - `SCENES` (the button label)
    - `BEST_MIR` (one entry per scene; see step 3)
+   - `BEST_FX` (one `[trails, glow, speed]` entry per scene; see step 3b)
    - a key in the `keydown` handler
    - the `<kbd>` help line
 3. **Pick the best mirror. Required, never skip it.**
@@ -40,6 +41,14 @@ reaches it within 1–2 minutes, including on the streamer's machine.
 
    Put the index in `BEST_MIR` (0 Off, 1 Mirror, 2 Quad) and add a row to the
    table below with the reason.
+3b. **Tune trails, glow and speed. Required.** Render the scene on the demo beat
+   and pick values for `BEST_FX`:
+   - **Trails:** low (0.2–0.3) for crisp detail, logos and fine lines; high
+     (0.5–0.65) for liquid, flowing or tunnel motion.
+   - **Glow:** lower it if the screen washes out to white or looks milky; raise
+     it for dark neon scenes.
+   - **Speed:** 0.8–0.9 for dense or detailed scenes; 1.1–1.15 for travel scenes.
+   Add a row to the effects table below.
 4. **Test** (Playwright with Chromium; swiftshader is fine):
    - no page or console errors
    - screenshots in 16:9, 9:16 and a phone size; not washed out to white, not too dark
@@ -69,3 +78,24 @@ reaches it within 1–2 minutes, including on the streamer's machine.
 
 All rows were checked against `tools/mirror-sheet.js` sheets on 2026-12-12.
 Re-run the sheet whenever you change a scene.
+
+## Best trails / glow / speed (`BEST_FX`)
+Used when "Auto: best trails, glow and speed" is ticked. Moving one of those
+sliders turns Auto off and saves that setting for that scene only (`S.fxMan`).
+Values ease in during the transition.
+
+| # | Scene | Trails | Glow | Speed | Why |
+|---|---|---|---|---|---|
+| 0 | Mandala | .35 | .6 | .9 | Fine kaleidoscope detail; light trails |
+| 1 | Tunnel | .55 | .55 | 1.1 | Motion trails suit the warp; lower glow stops white blowout |
+| 2 | Spiral | .5 | .6 | 1 | Balanced |
+| 3 | Melt | .65 | .5 | .8 | Liquid smear; slow and syrupy |
+| 4 | Fractal | .45 | .75 | 1 | Neon edges glow; medium trails |
+| 5 | Coral | .25 | .35 | .8 | Already bright and soft; less glow keeps contrast |
+| 6 | Portal | .6 | .8 | 1 | The zoom looks best smeared and glowing |
+| 7 | Circuit | .2 | .65 | .9 | Crisp board detail |
+| 8 | Torus | .4 | .55 | .9 | Thin strands blur away with heavy trails |
+| 9 | Galaxy | .55 | .65 | 1.1 | Trails stretch the star streaks; glow kept below sun blowout |
+| 10 | Rainbow Highway | .25 | .75 | 1.15 | Crisp lanes, a sense of speed |
+| 11 | Stealie | .2 | .55 | .9 | It's a logo, so keep it sharp |
+| 12 | Rain | .35 | .85 | 1 | Neon glow; light trails lengthen the streaks |
