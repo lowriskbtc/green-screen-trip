@@ -100,6 +100,7 @@ reaches it within 1–2 minutes, including on the streamer's machine.
 | 15 | Alive | Off | Free growth is the point; mirroring adds a center line in 9:16 |
 | 16 | Oil | Mirror | Turns the oil into a symmetric Rorschach-style light show and fills the frame more evenly than Off |
 | 17 | Fire | Off | Fire rises from the bottom and has a direction; Mirror doubles the plumes with a seam, Quad puts flames upside down |
+| 18 | Storm | Off | A landscape with a ground and a single bolt; Mirror doubles the bolt, Quad puts the hills in the sky |
 
 All rows were checked against `tools/mirror-sheet.js` sheets on 2026-12-12.
 Re-run the sheet whenever you change a scene.
@@ -129,3 +130,4 @@ Values ease in during the transition.
 | 15 | Alive | .15 | .45 | 1 | Speed sets simulation steps per frame; low glow keeps the cells defined |
 | 16 | Oil | .1 | .45 | 1 | The oil already persists in its own buffer; trails would smear the sharp oil edges |
 | 17 | Fire | .1 | .6 | 1 | The simulation already carries the motion; extra glow gives the flames their bloom without washing them out |
+| 18 | Storm | .2 | .7 | 1 | Glow makes the bolts and lit clouds bloom; light trails let each flash linger like an afterimage |

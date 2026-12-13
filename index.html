@@ -125,7 +125,7 @@ body.dragging #drop{display:grid}
   <div class="seg" id="rotList" style="--n:4"></div>
   <div class="arow"><label class="chk"><input id="autoPal" type="checkbox"> Switch colours every</label><select id="autoPalN" class="mini" aria-label="Beats between colour changes"></select><span>beats</span></div>
   <div class="row" style="margin-top:12px"><button id="fsBtn">Fullscreen</button></div>
-  <p class="help"><kbd>1</kbd>–<kbd>9</kbd>, <kbd>0</kbd>, <kbd>-</kbd>, <kbd>=</kbd>, <kbd>R</kbd>, <kbd>W</kbd>, <kbd>Y</kbd>, <kbd>A</kbd>, <kbd>L</kbd>, <kbd>I</kbd> scenes · <kbd>M</kbd> mirror · <kbd>V</kbd> canvas · <kbd>C</kbd> colours · <kbd>O</kbd> output · <kbd>H</kbd> hide · <kbd>F</kbd> fullscreen · <kbd>Space</kbd> play/pause. Controls fade while music plays; move the mouse to bring them back. For a live stream: press Live input and pick his audio interface, go fullscreen, then in OBS add a Window Capture of this browser with a Chroma Key filter (green or blue), layered above the camera. Full picture mode goes below the camera instead.</p>
+  <p class="help"><kbd>1</kbd>–<kbd>9</kbd>, <kbd>0</kbd>, <kbd>-</kbd>, <kbd>=</kbd>, <kbd>R</kbd>, <kbd>W</kbd>, <kbd>Y</kbd>, <kbd>A</kbd>, <kbd>L</kbd>, <kbd>I</kbd>, <kbd>T</kbd> scenes · <kbd>M</kbd> mirror · <kbd>V</kbd> canvas · <kbd>C</kbd> colours · <kbd>O</kbd> output · <kbd>H</kbd> hide · <kbd>F</kbd> fullscreen · <kbd>Space</kbd> play/pause. Controls fade while music plays; move the mouse to bring them back. For a live stream: press Live input and pick his audio interface, go fullscreen, then in OBS add a Window Capture of this browser with a Chroma Key filter (green or blue), layered above the camera. Full picture mode goes below the camera instead.</p>
 </aside>
 <div id="toast" role="status"></div>
 <div id="drop">Drop a song to play it</div>
@@ -793,6 +793,88 @@ vec3 rdS(vec2 p){
   return col*(.85+B*.35+BT*.2);
 }
 uniform sampler2D OS;
+/* ---- Storm ---- */
+float n1(float x){float i=floor(x);return mix(h(vec2(i,7.3)),h(vec2(i+1.,7.3)),fract(x));}
+float cloudD(vec2 q,float t){
+  vec2 w=vec2(fb3(q*1.1+vec2(t*.035,0.)),fb3(q*1.1+vec2(5.2,-t*.02)));
+  return fbm(q*1.7+w*1.3+vec2(t*.05,0.));
+}
+float cloudL(vec2 q,float t){return fb3(q*1.7+vec2(t*.05,0.)+.6);}
+float boltX(float y,float sd){return (n1(y*7.+sd)-.5)*.16+(n1(y*19.+sd*3.1)-.5)*.055+(n1(y*53.+sd*7.7)-.5)*.018;}
+float bolt(vec2 p,vec2 top,float bot,float sd,float w){
+  float y=top.y-p.y,L=top.y-bot;
+  if(y<-.1||y>L+.02)return 0.;
+  float d=1.;vec2 a=vec2(0.);
+  for(int i=0;i<6;i++){float yy=clamp(y+(float(i)-2.5)*.006,0.,L);vec2 b=vec2(top.x+boltX(yy,sd)*smoothstep(0.,.08,yy),top.y-yy);
+    if(i>0){vec2 pa=p-a,ba=b-a;d=min(d,length(pa-ba*clamp(dot(pa,ba)/dot(ba,ba),0.,1.)));}a=b;}
+  float c=smoothstep(w*1.6,w*.4,d)+exp(-d*55.)*.5+exp(-d*12.)*.18;
+  for(int i=0;i<3;i++){
+    float fi=float(i),y0=L*(.15+.55*h(vec2(sd,fi))),sg=h(vec2(fi,sd))<.5?-1.:1.,bl=L*(.15+.25*h(vec2(sd+fi,3.)));
+    float yy=y-y0;
+    if(y>=0.&&yy>0.&&yy<bl){
+      float bx=top.x+boltX(y0,sd)+sg*yy*(.35+.4*h(vec2(fi,sd+1.)))+(n1(yy*31.+sd+fi*9.)-.5)*.03;
+      float db=abs(p.x-bx)*.8,fade=1.-yy/bl;
+      c+=(smoothstep(w,w*.25,db)+exp(-db*70.)*.35)*fade*.75;
+    }
+  }
+  return c*smoothstep(L+.02,L-.02,y);
+}
+vec3 stormS(vec2 p){
+  float asp=R.x/R.y,pt=smoothstep(1.1,.6,asp),ts=T*.6;
+  vec2 q=p*mix(1.,1.12,pt);
+  float hx=fbm(vec2(q.x*2.3,1.7));
+  float gnd=-.43+.06*hx+.025*n(vec2(q.x*9.,3.));
+  /* lightning: a new bolt on each beat, with restrikes as the flash dies */
+  float sd=floor(BC)*1.731,bx=(h(vec2(sd,1.))-.5)*min(asp,1.6)*.75/mix(1.,1.12,pt);
+  float fl=BT*(.55+.45*step(.35,fract(BT*4.7)));
+  vec2 top=vec2(bx,.06+.08*h(vec2(sd,2.)));
+  /* sheet lightning deep in the clouds on the highs */
+  float sk=floor(T*7.),sh=step(.9-H*.22,h(vec2(sk,4.)))*(.4+.6*h(vec2(sk,5.)))*(.5+H);
+  vec2 sp2=vec2((h(vec2(sk,6.))-.5)*asp*.9,.15+.25*h(vec2(sk,7.)));
+  /* clouds: a churning ceiling of billows with drooping pouches on its underside */
+  float base=.0+.05*sin(q.x*3.+ts*.2)+.04*fbm(vec2(q.x*4.,ts*.1));
+  vec2 cq=q*vec2(1.,1.25)+vec2(ts*.04,0.);
+  float d=cloudD(cq,ts),d2=fb3(cq*4.3+vec2(ts*.09,ts*.02));
+  float pouch=pow(n(vec2(q.x*6.5+ts*.12,q.y*4.5+ts*.04)),3.)*.25*smoothstep(.15,-.08,q.y-base);
+  float field=d+.22*d2+(q.y-base)*1.1+pouch;
+  float cov=smoothstep(.36,.6,field),den=smoothstep(.4,1.,field);
+  float lo=cloudL(cq,ts),up=lo-cloudL(cq+vec2(0.,.04),ts),dn=lo-cloudL(cq-vec2(0.,.04),ts);
+  vec3 cc=vec3(.03,.034,.055)+vec3(.06,.065,.1)*d2*d2*1.4;
+  cc+=vec3(.1,.11,.16)*max(up,0.)*2.8;
+  cc+=pal(.62)*max(dn,0.)*1.8*smoothstep(.45,-.05,q.y-base)*(.6+.5*M);
+  cc+=pal(.62)*.1*smoothstep(.25,-.08,q.y-base);
+  float pk=smoothstep(.55,.8,fb3(cq*.8+vec2(ts*.03,-ts*.02)));
+  cc+=pal(.55+d*.4)*pk*den*(.04+.1*M);
+  cc*=.8+1.*smoothstep(.36,.9,field);
+  vec3 flc=mix(vec3(.55,.62,1.),pal(.6+sd*.13)*1.2,.35);
+  float occ=0.;
+  for(int i=1;i<5;i++){vec2 sq=mix(q,top,float(i)/5.);occ+=cloudL(sq*vec2(1.,1.25)+vec2(ts*.04,0.),ts)*smoothstep(-.1,.2,sq.y-base);}
+  float g1=fl/(1.+dot(q-top,q-top)*14.)*exp(-occ*.9);
+  float occ2=0.;
+  for(int i=1;i<4;i++){vec2 sq=mix(q,sp2,float(i)/4.);occ2+=cloudL(sq*vec2(1.,1.25)+vec2(ts*.04,0.),ts);}
+  float g2=sh/(1.+dot(q-sp2,q-sp2)*10.)*exp(-occ2*.8);
+  vec3 sky=vec3(.012,.014,.026)+pal(.62)*.03*smoothstep(-.1,-.45,q.y)+vec3(.02,.025,.05)*smoothstep(-.5,.3,q.y);
+  vec3 c=mix(sky,cc,cov);
+  c+=flc*(g1*(1.6+1.2*den)+g2*(1.+1.3*den))*mix(.35,1.,cov);
+  c+=flc*(fl*.06+sh*.03)*(1.-cov);
+  /* the bolt itself, partly hidden where it's inside the cloud */
+  float bv=bolt(q,top,gnd,sd,1.4/R.y)*fl;
+  bv*=1.-.75*smoothstep(-.05,.15,q.y-base);
+  c+=mix(vec3(.75,.82,1.),flc,.3)*bv*2.2;
+  /* rain, lit by the flashes */
+  float rn=rainL(q,32.,1.1,0.)*.55+rainL(q*1.6+.3,44.,1.5,9.)*.4;
+  c+=vec3(.25,.3,.4)*rn*(.12+fl*.9+sh*.3)*smoothstep(.2,-.2,q.y-base);
+  /* wet hills below, catching the light */
+  if(q.y<gnd){
+    vec3 gc=vec3(.006,.008,.012);
+    float rim=exp(-(gnd-q.y)*90.);
+    gc+=flc*(fl*.5+sh*.12)*(rim*.8+.06)*(1.-.6*abs(q.x-bx));
+    float wet=smoothstep(.0,.06,gnd-q.y)*exp(-(gnd-q.y)*6.);
+    gc+=flc*fl*wet*.15*(.5+.5*n(vec2(q.x*30.,q.y*90.)));
+    c=gc;
+  }
+  return c;
+}
 uniform sampler2D FR;
 vec3 fireC(float t){return vec3(1.,.2,.03)*smoothstep(.02,.4,t)*1.2+vec3(.15,.38,.04)*smoothstep(.35,.75,t)+vec3(0.,.3,.18)*smoothstep(.62,.92,t)+vec3(0.,.12,.45)*smoothstep(.85,1.,t);}
 vec3 fireS(vec2 p){
@@ -840,7 +922,7 @@ vec3 oilS(vec2 p){
 }
 void main(){
   vec2 p=(gl_FragCoord.xy-.5*R)/R.y;
-  vec3 c=SC<.5?kal(p):SC<1.5?tun(p):SC<2.5?spi(p):SC<3.5?melt(p):SC<4.5?fra(p):SC<5.5?cor(p):SC<6.5?por(p):SC<7.5?chip(p):SC<8.5?tor(p):SC<9.5?gal(p):SC<10.5?road(p):SC<11.5?stl(p):SC<12.5?rainS(p):SC<13.5?wrpS():SC<14.5?hypS(p):SC<15.5?rdS(p):SC<16.5?oilS(p):fireS(p);
+  vec3 c=SC<.5?kal(p):SC<1.5?tun(p):SC<2.5?spi(p):SC<3.5?melt(p):SC<4.5?fra(p):SC<5.5?cor(p):SC<6.5?por(p):SC<7.5?chip(p):SC<8.5?tor(p):SC<9.5?gal(p):SC<10.5?road(p):SC<11.5?stl(p):SC<12.5?rainS(p):SC<13.5?wrpS():SC<14.5?hypS(p):SC<15.5?rdS(p):SC<16.5?oilS(p):SC<17.5?fireS(p):stormS(p);
   if(abs(SC-13.)>.5)c=1.-exp(-max(c,0.)*1.35);
   gl_FragColor=vec4(c,1.);
 }
@@ -1086,14 +1168,14 @@ void main(){
 <script>
 {
 const $=id=>document.getElementById(id);
-const SCENES=['Mandala','Tunnel','Spiral','Melt','Fractal','Coral','Portal','Circuit','Torus','Galaxy','Rainbow Highway','Stealie','Rain','Warp','Hyperbolic','Alive','Oil','Fire'];
+const SCENES=['Mandala','Tunnel','Spiral','Melt','Fractal','Coral','Portal','Circuit','Torus','Galaxy','Rainbow Highway','Stealie','Rain','Warp','Hyperbolic','Alive','Oil','Fire','Storm'];
 const ASPECTS=['Fill window','16:9','9:16'];
 const MIRRORS=['Off','Mirror','Quad'];
 /* best mirror per scene: Mandala Off, Tunnel Quad, Spiral Off, Melt Mirror, Fractal Mirror, Coral Mirror, Portal Off, Circuit Off, Torus Quad */
-const BEST_MIR=[0,2,0,1,1,1,0,0,2,0,0,0,0,1,0,0,1,0];
+const BEST_MIR=[0,2,0,1,1,1,0,0,2,0,0,0,0,1,0,0,1,0,0];
 const mir=()=>S.mirAuto?BEST_MIR[S.scene]:S.mirror;
 /* best [trails, glow, speed] per scene; see SOP.md for the reasoning */
-const BEST_FX=[[.35,.6,.9],[.55,.55,1.1],[.5,.6,1],[.65,.5,.8],[.45,.75,1],[.25,.35,.8],[.6,.8,1],[.2,.65,.9],[.4,.55,.9],[.55,.65,1.1],[.25,.75,1.15],[.2,.55,.9],[.35,.85,1],[.1,.35,1],[.2,.45,1],[.15,.45,1],[.1,.45,1],[.1,.6,1]];
+const BEST_FX=[[.35,.6,.9],[.55,.55,1.1],[.5,.6,1],[.65,.5,.8],[.45,.75,1],[.25,.35,.8],[.6,.8,1],[.2,.65,.9],[.4,.55,.9],[.55,.65,1.1],[.25,.75,1.15],[.2,.55,.9],[.35,.85,1],[.1,.35,1],[.2,.45,1],[.15,.45,1],[.1,.45,1],[.1,.6,1],[.2,.7,1]];
 const fxFor=i=>{const m=S.fxMan&&S.fxMan[i];return !S.fxAuto&&m?m:BEST_FX[i]};
 let fxScene=-1;
 const applyFx=()=>{const f=fxFor(S.scene);S.trails=f[0];S.glow=f[1];S.speed=f[2];fxScene=S.scene};
@@ -1348,6 +1430,7 @@ addEventListener('keydown',e=>{
   else if(k==='a'){S.scene=15;sync()}
   else if(k==='l'){S.scene=16;sync()}
   else if(k==='i'){S.scene=17;sync()}
+  else if(k==='t'){S.scene=18;sync()}
   else if(k==='v'){S.aspect=(S.aspect+1)%3;sync();resize()}
   else if(k==='m'){S.mirror=(mir()+1)%3;S.mirAuto=false;sync()}
   else if(k==='c'){S.pal=(S.pal+1)%PALS.length;sync()}
