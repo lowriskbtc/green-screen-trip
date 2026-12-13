@@ -794,6 +794,7 @@ vec3 rdS(vec2 p){
 }
 uniform sampler2D OS;
 /* ---- Storm ---- */
+uniform vec2 LS;
 float n1(float x){float i=floor(x);return mix(h(vec2(i,7.3)),h(vec2(i+1.,7.3)),fract(x));}
 float cloudD(vec2 q,float t){
   vec2 w=vec2(fb3(q*1.1+vec2(t*.035,0.)),fb3(q*1.1+vec2(5.2,-t*.02)));
@@ -825,12 +826,12 @@ vec3 stormS(vec2 p){
   float hx=fbm(vec2(q.x*2.3,1.7));
   float gnd=-.43+.06*hx+.025*n(vec2(q.x*9.,3.));
   /* lightning: a new bolt on each beat, with restrikes as the flash dies */
-  float sd=floor(BC)*1.731,bx=(h(vec2(sd,1.))-.5)*min(asp,1.6)*.75/mix(1.,1.12,pt);
-  float fl=BT*(.55+.45*step(.35,fract(BT*4.7)));
+  float sd=LS.y*1.731,bx=(h(vec2(sd,1.))-.5)*min(asp,1.6)*.75/mix(1.,1.12,pt);
+  float fl=LS.x;
   vec2 top=vec2(bx,.06+.08*h(vec2(sd,2.)));
   /* sheet lightning deep in the clouds on the highs */
-  float sk=floor(T*7.),sh=step(.9-H*.22,h(vec2(sk,4.)))*(.4+.6*h(vec2(sk,5.)))*(.5+H);
-  vec2 sp2=vec2((h(vec2(sk,6.))-.5)*asp*.9,.15+.25*h(vec2(sk,7.)));
+  float sh=smoothstep(.55,.85,n(vec2(T*.3,3.7)))*(.2+.45*H);
+  vec2 sp2=vec2((n(vec2(T*.08,8.))-.5)*asp*.9,.15+.25*n(vec2(T*.08,9.)));
   /* clouds: a churning ceiling of billows with drooping pouches on its underside */
   float base=.0+.05*sin(q.x*3.+ts*.2)+.04*fbm(vec2(q.x*4.,ts*.1));
   vec2 cq=q*vec2(1.,1.25)+vec2(ts*.04,0.);
@@ -855,8 +856,8 @@ vec3 stormS(vec2 p){
   float g2=sh/(1.+dot(q-sp2,q-sp2)*10.)*exp(-occ2*.8);
   vec3 sky=vec3(.012,.014,.026)+pal(.62)*.03*smoothstep(-.1,-.45,q.y)+vec3(.02,.025,.05)*smoothstep(-.5,.3,q.y);
   vec3 c=mix(sky,cc,cov);
-  c+=flc*(g1*(1.6+1.2*den)+g2*(1.+1.3*den))*mix(.35,1.,cov);
-  c+=flc*(fl*.06+sh*.03)*(1.-cov);
+  c+=flc*(g1*(1.15+.9*den)+g2*(1.+1.3*den))*mix(.35,1.,cov);
+  c+=flc*(fl*.035+sh*.03)*(1.-cov);
   /* the bolt itself, partly hidden where it's inside the cloud */
   float bv=bolt(q,top,gnd,sd,1.4/R.y)*fl;
   bv*=1.-.75*smoothstep(-.05,.15,q.y-base);
@@ -1202,7 +1203,7 @@ const cv=$('c');const gl=cv.getContext('webgl',{antialias:false,alpha:false});
 if(!gl){status('This browser has WebGL turned off, so the visuals cannot draw. Try Chrome or Firefox.');}
 let P=[],tex,spec=new Uint8Array(512),FB=[],RDB=null,OGS={o:null,k:'',p:0},FGS={o:null,k:'',p:0},rdW=0,rdH=0,rp=0,wp=0;
 const wbuf=new Uint8Array(2048);spec.fill(128,256);
-const UN='R T B M H BT BC SC SH OUT HUE TR GW MI MP XF PA PB PC PD RG FK SE D1 D2 D3 GD DT MD F1 F2 FS BU'.split(' ');
+const UN='R T B M H BT BC SC SH OUT HUE TR GW MI MP XF PA PB PC PD RG FK SE D1 D2 D3 GD DT MD F1 F2 FS BU LS'.split(' ');
 if(gl){
   const sh=(t,src)=>{const s=gl.createShader(t);gl.shaderSource(s,src);gl.compileShader(s);if(!gl.getShaderParameter(s,gl.COMPILE_STATUS))console.error(gl.getShaderInfoLog(s));return s};
   const mk=(id,samplers)=>{
@@ -1444,7 +1445,7 @@ addEventListener('keydown',e=>{
 let rdBeat=0,rdT=0,rdSeed=[0,0,0],rdFK=[.0545,.062];
 const RD_FK=[[.0545,.062],[.0367,.0649],[.029,.057],[.035,.065],[.039,.058],[.026,.051]];
 let oilD=[[0,0,-9,0],[0,0,-9,0],[0,0,-9,.02]],oilBeat=0,oilT=0,op=0,fp=0,fireB=0,fireT=0,fireD=[0,0,-9,.1],fireF=[.5,.2,0,1],fireFt=-9,fireFs=0,gustA=0,oilN=0,oilF=[.5,.5,1,0],oilFt=-9,oilFs=0,ogP=0;
-let fxNow=null,curSc=S.scene,curMi=mir(),prevSc=curSc,prevMi=curMi,xf=1,palNow=null,ft=1/60,lastAdj=0,ping=0,t=0,last=performance.now(),eB=0,eM=0,eH=0,bAvg=.2,beat=0,lastBeat=0,beats=0,hue=0,hueT=0;
+let lastFlash=-1e9,flashUp=false,lgT=-1e9,lgBeat=0,lgN=0,lgEnv=0,fxNow=null,curSc=S.scene,curMi=mir(),prevSc=curSc,prevMi=curMi,xf=1,palNow=null,ft=1/60,lastAdj=0,ping=0,t=0,last=performance.now(),eB=0,eM=0,eH=0,bAvg=.2,beat=0,lastBeat=0,beats=0,hue=0,hueT=0;
 const band=(a,b)=>{let s=0;for(let i=a;i<b;i++)s+=fbuf[i];return s/(b-a)/255};
 const env=(e,v)=>v>e?e+(v-e)*.6:e+(v-e)*.12;
 const frame=now=>{
@@ -1487,11 +1488,17 @@ const frame=now=>{
   eB=env(eB,rb);eM=env(eM,rm);eH=env(eH,rh);
   bAvg+=(rb-bAvg)*.05;
   if(live&&rb>bAvg*1.22+.04&&rb>.25&&now-lastBeat>280){
-    beat=1;lastBeat=now;beats++;hueT+=.06;
+    lastBeat=now;beats++;hueT+=.06;
+    /* flash guard: beat flashes at most 2 a second, with a short ramp instead of an instant jump */
+    if(now-lastFlash>=500){lastFlash=now;flashUp=true}
     if(S.auto&&beats%S.autoN===0){const nx=nextScene();if(nx!==S.scene){S.scene=nx;sync()}}
     if(S.autoPal&&beats%S.autoPalN===0){S.pal=(S.pal+1)%PALS.length;sync()}
   }
-  beat*=Math.pow(.88,dt*60);hue+=(hueT-hue)*Math.min(1,dt*4);
+  if(flashUp){beat=Math.min(1,beat+dt*18);if(beat>=1||now-lastFlash>90)flashUp=false}else beat*=Math.pow(.88,dt*60);
+  /* Storm lightning: one smooth strike at most every 1.6 s, no on/off flicker */
+  if(live?(beats!==lgBeat&&now-lgT>1600):now-lgT>2600){lgBeat=beats;lgT=now;lgN++}
+  {const a=(now-lgT)/1000;lgEnv=a<.07?a/.07:Math.exp(-(a-.07)*4.2)}
+  hue+=(hueT-hue)*Math.min(1,dt*4);
   if(!fxNow)fxNow={tr:S.trails,gw:S.glow,sp:S.speed};
   {const fk=S.xdur>0?1-Math.exp(-dt*3/Math.max(S.xdur*.5,.25)):1;fxNow.tr+=(S.trails-fxNow.tr)*fk;fxNow.gw+=(S.glow-fxNow.gw)*fk;fxNow.sp+=(S.speed-fxNow.sp)*fk}
   t+=dt*(.35+eB*.9+eM*.6)*fxNow.sp;
@@ -1504,7 +1511,7 @@ const frame=now=>{
     if(!palNow)palNow={a:[...tp.a],b:[...tp.b],c:[...tp.c],d:[...tp.d]};
     const pk=1-Math.exp(-dt*3.5);
     for(const key of'abcd')for(let i=0;i<3;i++)palNow[key][i]+=(tp[key][i]-palNow[key][i])*pk;
-    const p=palNow,vals={R:[cv.width,cv.height],T:t,B:Math.min(eB,1.2),M:Math.min(eM,1.2),H:Math.min(eH,1.2),BT:beat,BC:live?beats:Math.floor(now/600),SC:S.scene,SH:S.shape,OUT:S.out,HUE:hue%1,TR:fxNow.tr,GW:fxNow.gw,MI:curMi,MP:prevMi,XF:xf,PA:p.a,PB:p.b,PC:p.c,PD:p.d,RG:[rdW||1,rdH||1],FK:rdFK,SE:[0,0,0],D1:[0,0,9,0],D2:[0,0,9,0],D3:[0,0,9,0],GD:[1,1],DT:.016,MD:0,F1:[0,0,0,0],F2:[0,0,0,0],FS:[0,0,0,0],BU:0};
+    const p=palNow,vals={R:[cv.width,cv.height],T:t,B:Math.min(eB,1.2),M:Math.min(eM,1.2),H:Math.min(eH,1.2),BT:beat,BC:live?beats:Math.floor(now/600),SC:S.scene,SH:S.shape,OUT:S.out,HUE:hue%1,TR:fxNow.tr,GW:fxNow.gw,MI:curMi,MP:prevMi,XF:xf,PA:p.a,PB:p.b,PC:p.c,PD:p.d,RG:[rdW||1,rdH||1],FK:rdFK,SE:[0,0,0],D1:[0,0,9,0],D2:[0,0,9,0],D3:[0,0,9,0],GD:[1,1],DT:.016,MD:0,F1:[0,0,0,0],F2:[0,0,0,0],FS:[0,0,0,0],BU:0,LS:[lgEnv,lgN]};
     const use=(k,fb)=>{const g=P[k];gl.useProgram(g.pr);gl.bindFramebuffer(gl.FRAMEBUFFER,fb);for(const n of UN){const l=g.u[n];if(!l)continue;const v=vals[n];if(n==='R'||(Array.isArray(v)&&v.length===2))gl.uniform2f(l,v[0],v[1]);else if(Array.isArray(v)&&v.length===4)gl.uniform4fv(l,v);else if(Array.isArray(v))gl.uniform3fv(l,v);else gl.uniform1f(l,v)}};
     const bind=(u,t)=>{gl.activeTexture(gl.TEXTURE0+u);gl.bindTexture(gl.TEXTURE_2D,t)};
     const cur=FB[1+ping],prev=FB[2-ping];

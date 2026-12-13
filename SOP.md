@@ -10,6 +10,12 @@ reaches it within 1–2 minutes, including on the streamer's machine.
 - **Don't change what the stream setup relies on** (default output, Live input
   behaviour on desktop, key bindings) without saying so.
 - **No console errors.** A shader compile error blanks every scene.
+- **Flash safety (photosensitive viewers).** Never more than 3 flashes a second,
+  and no fast on/off flicker. Beat flashes go through the flash guard in the
+  frame loop (`BT` re-fires at most every 500 ms, so 2 a second at most, and ramps up over ~50 ms);
+  use `BT` for flashes, never your own instant jumps. Big whole-screen flashes
+  (like Storm's lightning, `LS`) need their own slower limit. Check with
+  `node tools/flash-check.js index.html <sceneIndex>`: `maxPerSec` must be 3 or less.
 
 ## Adding a new scene (checklist)
 1. **Shader.** Add `vec3 myScene(vec2 p)` in the `fs` script, above `void main()`.
@@ -71,6 +77,7 @@ reaches it within 1–2 minutes, including on the streamer's machine.
      virtual clock (override `requestAnimationFrame` and `performance.now`) and
      check over at least a minute of virtual time (`tools/sim-shots.js` does this)
    - no page or console errors
+   - `tools/flash-check.js` reports `maxPerSec` of 3 or less
    - screenshots in 16:9, 9:16 and a phone size; not washed out to white, not too dark
    - it reacts to the demo beat, and the transition into and out of the scene looks right
 5. **Docs:** update the scene count and description in `README.md`, the keys
