@@ -49,7 +49,7 @@ reaches it within 1–2 minutes, including on the streamer's machine.
      it for dark neon scenes.
    - **Speed:** 0.8–0.9 for dense or detailed scenes; 1.1–1.15 for travel scenes.
    Add a row to the effects table below.
-   **Scenes that remember earlier frames** (Warp, Alive, Oil) don't draw from scratch.
+   **Scenes that remember earlier frames** (Warp, Alive, Oil, Fire) don't draw from scratch.
    Warp ping-pongs between `FB[4]` and `FB[5]` (shader `fs4`). Alive runs
    `fs5` several times per frame on its own grid, `RDB`, which packs each value
    into two 8-bit channels so it works without float textures. Oil is a real
@@ -59,11 +59,14 @@ reaches it within 1–2 minutes, including on the streamer's machine.
    Alive. Shader `fs6` then carries the oil (colour in RGB, amount in alpha) on
    that flow in `OG[5]`/`OG[6]`, keeping the edges crisp with an Allen-Cahn
    surface-tension step. The oil buffers have their own size, so a resolution
-   change doesn't wipe them. All three only run
+   change doesn't wipe them. Fire uses the same solver (`fluid()` in the frame
+   loop) on its own grid set, `FGS`; shader `fs8` carries heat (red) and smoke
+   (green), and `BU` adds buoyancy from the heat and opens the top and bottom of
+   the box so hot air can rise through. All four only run
    while the scene is on screen or fading out (`need(n)` in the frame loop).
    A new scene of this kind needs its own buffer and a `need()` block.
 4. **Test** (Playwright with Chromium; swiftshader is fine):
-   - simulation scenes (Warp, Alive, Oil) depend on frame time, and swiftshader
+   - simulation scenes (Warp, Alive, Oil, Fire) depend on frame time, and swiftshader
      runs at only a few frames per second, so drive them with a fixed 60 fps
      virtual clock (override `requestAnimationFrame` and `performance.now`) and
      check over at least a minute of virtual time (`tools/sim-shots.js` does this)
@@ -96,6 +99,7 @@ reaches it within 1–2 minutes, including on the streamer's machine.
 | 14 | Hyperbolic | Off | Mirroring cuts a seam through the moving tiling |
 | 15 | Alive | Off | Free growth is the point; mirroring adds a center line in 9:16 |
 | 16 | Oil | Mirror | Turns the oil into a symmetric Rorschach-style light show and fills the frame more evenly than Off |
+| 17 | Fire | Off | Fire rises from the bottom and has a direction; Mirror doubles the plumes with a seam, Quad puts flames upside down |
 
 All rows were checked against `tools/mirror-sheet.js` sheets on 2026-12-12.
 Re-run the sheet whenever you change a scene.
@@ -124,3 +128,4 @@ Values ease in during the transition.
 | 14 | Hyperbolic | .2 | .45 | 1 | Thin neon edges; more glow washes out the center |
 | 15 | Alive | .15 | .45 | 1 | Speed sets simulation steps per frame; low glow keeps the cells defined |
 | 16 | Oil | .1 | .45 | 1 | The oil already persists in its own buffer; trails would smear the sharp oil edges |
+| 17 | Fire | .1 | .6 | 1 | The simulation already carries the motion; extra glow gives the flames their bloom without washing them out |

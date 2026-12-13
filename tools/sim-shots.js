@@ -1,5 +1,5 @@
 // Usage: node tools/sim-shots.js <file> <prefix> <w> <h> <aspectIdx> <scene> <warmFrames> <shots> <gap> [mirrorIdx]
-// Screenshots a scene on a fixed 60 fps virtual clock, so simulation scenes (Warp, Alive, Oil) look the same as on a real machine even in a slow headless browser.
+// Screenshots a scene on a fixed 60 fps virtual clock, so simulation scenes (Warp, Alive, Oil, Fire) look the same as on a real machine even in a slow headless browser.
 // Example: node tools/sim-shots.js index.html out/oil_ 960 540 0 16 900 4 300 1   (aspect 0 Fill, scene 16 Oil, 900 warm-up frames, 4 shots 300 frames apart, Mirror)
 const {chromium}=require('playwright');
 const [,,file,pre,W,H,asp,sc,warm,shots,gap,mi]=process.argv;
