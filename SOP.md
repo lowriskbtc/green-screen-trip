@@ -52,12 +52,21 @@ reaches it within 1–2 minutes, including on the streamer's machine.
    **Scenes that remember earlier frames** (Warp, Alive, Oil) don't draw from scratch.
    Warp ping-pongs between `FB[4]` and `FB[5]` (shader `fs4`). Alive runs
    `fs5` several times per frame on its own grid, `RDB`, which packs each value
-   into two 8-bit channels so it works without float textures. Oil ping-pongs
-   between `FB[6]` and `FB[7]` (shader `fs6`; colour in RGB, oil amount in alpha)
-   and clears both buffers when it starts or the size changes. All three only run
+   into two 8-bit channels so it works without float textures. Oil is a real
+   fluid simulation: shader `fs7` runs an incompressible solver (move the water,
+   divergence + swirl, about 20 pressure steps, then remove the divergence) on a
+   small grid, `OG[0..4]`, with every value packed into two 8-bit channels like
+   Alive. Shader `fs6` then carries the oil (colour in RGB, amount in alpha) on
+   that flow in `OG[5]`/`OG[6]`, keeping the edges crisp with an Allen-Cahn
+   surface-tension step. The oil buffers have their own size, so a resolution
+   change doesn't wipe them. All three only run
    while the scene is on screen or fading out (`need(n)` in the frame loop).
    A new scene of this kind needs its own buffer and a `need()` block.
 4. **Test** (Playwright with Chromium; swiftshader is fine):
+   - simulation scenes (Warp, Alive, Oil) depend on frame time, and swiftshader
+     runs at only a few frames per second, so drive them with a fixed 60 fps
+     virtual clock (override `requestAnimationFrame` and `performance.now`) and
+     check over at least a minute of virtual time (`tools/sim-shots.js` does this)
    - no page or console errors
    - screenshots in 16:9, 9:16 and a phone size; not washed out to white, not too dark
    - it reacts to the demo beat, and the transition into and out of the scene looks right

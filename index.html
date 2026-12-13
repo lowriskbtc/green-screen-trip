@@ -793,23 +793,28 @@ vec3 rdS(vec2 p){
   return col*(.85+B*.35+BT*.2);
 }
 uniform sampler2D OS;
+float oA(vec2 u){return texture2D(OS,u).a;}
 vec3 oilS(vec2 p){
-  vec2 uv=gl_FragCoord.xy/R,px=1.5/R;
-  vec4 d=texture2D(OS,uv);
-  float ax=texture2D(OS,uv+vec2(px.x,0.)).a-texture2D(OS,uv-vec2(px.x,0.)).a;
-  float ay=texture2D(OS,uv+vec2(0.,px.y)).a-texture2D(OS,uv-vec2(0.,px.y)).a;
-  vec2 gr=vec2(ax,ay);
-  vec4 dr=texture2D(OS,uv-gr*.012);
-  float m=smoothstep(.36,.5,dr.a);
-  vec3 bg=vec3(.03,.022,.035)+pal(.08+HUE)*.05*(1.-.6*dot(p,p))*(.8+B*.4);
-  vec3 oc=dr.rgb*(.75+.45*smoothstep(.5,1.,dr.a));oc=max(mix(vec3(dot(oc,vec3(.3,.5,.2))),oc,1.2),0.);
-  float rim=smoothstep(.25,.43,dr.a)*smoothstep(.62,.44,dr.a);
-  vec3 col=mix(bg,oc,m);
-  col*=1.-.45*rim;
-  col+=pal(dr.a*3.+T*.08+uv.x*.6+HUE)*rim*(.35+H*.5);
-  vec3 nn=normalize(vec3(-gr*18.,1.));
-  col+=vec3(1.,.97,.9)*pow(max(dot(nn,normalize(vec3(-.35,.45,.8))),0.),30.)*m*.45;
-  return col*(.9+B*.25+BT*.15);
+  vec2 uv=gl_FragCoord.xy/R,q=max(R.y,R.x*.5625)/540./R;
+  vec2 x1=vec2(4.*q.x,0.),y1=vec2(0.,4.*q.y),x2=x1*2.75,y2=y1*2.75,x3=x2*2.6,y3=y2*2.6;
+  float a1=oA(uv+x1),a2=oA(uv-x1),a3=oA(uv+y1),a4=oA(uv-y1),b1=oA(uv+x2),b2=oA(uv-x2),b3=oA(uv+y2),b4=oA(uv-y2),c1=oA(uv+x3),c2=oA(uv-x3),c3=oA(uv+y3),c4=oA(uv-y3);
+  vec2 gr=vec2(a1-a2,a3-a4)+.7*vec2(b1-b2,b3-b4)+.5*vec2(c1-c2,c3-c4);
+  float th=(a1+a2+a3+a4)*.08+(b1+b2+b3+b4)*.09+(c1+c2+c3+c4)*.08;
+  vec4 d0=texture2D(OS,uv),d=texture2D(OS,uv-gr*.014);
+  float m=smoothstep(.4,.6,d0.a),g=length(gr);
+  vec3 bg=vec3(.016,.012,.028)+pal(.62+HUE)*.04*(1.-.7*dot(p,p))*(.8+B*.4);
+  vec3 oc=d.rgb*(.55+.6*th);
+  oc=max(mix(vec3(dot(oc,vec3(.3,.5,.2))),oc,1.25),0.);
+  vec3 col=mix(bg*(1.-.5*smoothstep(.02,.35,d0.a)),oc,m);
+  float rim=smoothstep(.1,.45,d0.a)*smoothstep(.8,.5,d0.a);
+  col*=1.-.75*rim;
+  col+=d.rgb*m*smoothstep(.3,1.4,g)*smoothstep(1.,.7,th)*.5;
+  col+=pal(g*1.2+T*.05+uv.x*.4+HUE)*rim*smoothstep(.3,1.2,g)*(.12+H*.3);
+  vec3 nn=normalize(vec3(-gr*1.6,1.)),ld=normalize(vec3(-.45,.55,.7));
+  float sp=max(dot(nn,ld),0.);
+  col+=vec3(1.,.97,.92)*(pow(sp,60.)*.75+pow(sp,10.)*.08)*m;
+  col+=d.rgb*max(dot(nn.xy,-ld.xy),0.)*m*.12;
+  return col*(.92+B*.2+BT*.12);
 }
 void main(){
   vec2 p=(gl_FragCoord.xy-.5*R)/R.y;
@@ -872,44 +877,88 @@ void main(){
 </script>
 <script id="fs6" type="x-shader/x-fragment">
 precision highp float;
-uniform vec2 R;uniform float T,B,M,H,BT,HUE;uniform vec3 PA,PB,PC,PD;uniform vec4 D1,D2,D3;uniform sampler2D PV;
+uniform vec2 R,GD;uniform float T,B,M,H,BT,HUE,DT;uniform vec3 PA,PB,PC,PD;uniform vec4 D1,D2,D3,FS;uniform sampler2D PV,VL;
+const float VR=800.;
+float dec(vec2 e){return e.x+e.y/255.;}
+vec2 enc(float x){x=clamp(x,0.,.9999);float h=floor(x*255.);return vec2(h/255.,x*255.-h);}
+vec2 vel(vec2 c){vec4 e=texture2D(VL,c/GD);return(vec2(dec(e.xy),dec(e.zw))-.5)*2.*VR;}
+vec2 vbil(vec2 c){c-=.5;vec2 i=floor(c),f=c-i;i+=.5;return mix(mix(vel(i),vel(i+vec2(1.,0.)),f.x),mix(vel(i+vec2(0.,1.)),vel(i+1.),f.x),f.y);}
 vec3 pal(float t){return PA+PB*cos(6.2832*(PC*t+PD));}
 float h(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
 float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1.,0.)),f.x),mix(h(i+vec2(0.,1.)),h(i+1.),f.x),f.y);}
-float psi(vec2 p){return n(p*1.3+vec2(T*.04,-T*.03))+.45*n(p*2.9-vec2(T*.06,T*.025))+.2*n(p*6.1+T*.05);}
+vec3 deep(vec3 k){k=max(k,0.);k-=min(min(k.r,k.g),k.b)*.55;k=pow(k,vec3(1.5));return k/max(max(k.r,k.g),max(k.b,.05));}
 vec2 push(vec2 p,vec4 d,float r0){
   vec2 v=p-d.xy;float dl=length(v)+1e-4;float rd=r0*(1.-exp(-d.z*3.5));
   return v/dl*exp(-d.z*2.5)*smoothstep(rd*2.6,rd*.6,dl)*.9;
 }
-vec3 deep(vec3 k){k=max(k,0.);k-=min(min(k.r,k.g),k.b)*.55;k=pow(k,vec3(1.5));return k/max(max(k.r,k.g),max(k.b,.05));}
 vec4 drop(vec4 c,vec2 p,vec4 d,float r0,vec3 col,float aa){
   if(d.z<0.||d.z>.9)return c;
   float rd=r0*(1.-exp(-d.z*3.5)),l=length(p-d.xy);float m=smoothstep(rd+aa,rd-aa,l);
   float rg=.5+.5*sin(l/max(r0,.01)*7.+d.w*20.);
   vec3 k=mix(col,mix(col,col.gbr,.6),smoothstep(.3,.9,rg)*.5);
-  return mix(c,vec4(mix(k,c.rgb,step(.5,c.a)*.25),1.),m*smoothstep(.9,.5,d.z));
+  return mix(c,vec4(mix(k,c.rgb,step(.5,c.a)*.2),1.),m*smoothstep(.9,.5,d.z));
 }
 void main(){
-  vec2 uv=gl_FragCoord.xy/R,p=(gl_FragCoord.xy-.5*R)/R.y;
-  float e=.01;
-  vec2 v=vec2(psi(p+vec2(0.,e))-psi(p-vec2(0.,e)),-(psi(p+vec2(e,0.))-psi(p-vec2(e,0.))))/(2.*e);
-  v*=.13*(.45+M*.8+B*.35);
-  float sw=sin(T*.07)*(.5+.3*sin(T*.031));
-  v+=vec2(-p.y,p.x)*sw*.35*smoothstep(1.2,.1,length(p));
-  float r1=.13+.08*h(D1.xy),r2=.13+.08*h(D2.xy);
-  v+=push(p,D1,r1)+push(p,D2,r2)*.6;
-  vec4 c=texture2D(PV,uv-v/60.*vec2(R.y/R.x,1.));
-  vec2 q=1./R;vec2 o=uv-v/60.*vec2(R.y/R.x,1.);
-  vec4 bl=(texture2D(PV,o+vec2(q.x,0.))+texture2D(PV,o-vec2(q.x,0.))+texture2D(PV,o+vec2(0.,q.y))+texture2D(PV,o-vec2(0.,q.y)))*.25;
-  c.rgb=clamp(c.rgb+(c.rgb-bl.rgb)*.1*smoothstep(.6,.8,min(c.a,bl.a)),0.,1.);
-  c.a-=step(.8,h(vec2(floor(T*90.),3.7)))/255.;
+  vec2 uv=gl_FragCoord.xy/R,p=(gl_FragCoord.xy-.5*R)/R.y,as=vec2(R.y/R.x,1.);
+  float r1=(.12+.07*h(D1.xy))*FS.z,r2=(.12+.07*h(D2.xy))*FS.z;
+  vec2 o=uv-vbil(uv*GD)*DT/GD-(push(p,D1,r1)+push(p,D2,r2)*.6)*DT*as;
+  vec4 c=texture2D(PV,o);
+  vec2 q=2./R;
+  vec4 n1=texture2D(PV,o+vec2(q.x,0.)),n2=texture2D(PV,o-vec2(q.x,0.)),n3=texture2D(PV,o+vec2(0.,q.y)),n4=texture2D(PV,o-vec2(0.,q.y));
+  float wa=n1.a+n2.a+n3.a+n4.a;
+  vec3 nc=(n1.rgb*n1.a+n2.rgb*n2.a+n3.rgb*n3.a+n4.rgb*n4.a)/(wa+1e-3);
+  c.rgb=mix(nc,c.rgb,smoothstep(.2,.7,c.a));
+  /* surface tension: Allen-Cahn keeps the oil cohesive with a crisp, rounded edge.
+     Where the oil gets crowded it shrinks back, and very crowded spots break open into water bubbles. */
+  vec2 rr=vec2(R.y/R.x,1.);float loc=0.;
+  for(int i=0;i<8;i++){float an=float(i)*.785+.4;loc+=texture2D(PV,uv+vec2(cos(an),sin(an))*rr*(mod(float(i),2.)<.5?.16:.32)).a;}
+  loc/=8.;
+  float nz=n(p*2.6+vec2(T*.07,-T*.05));
+  float bi=FS.w+.16*smoothstep(.6,.95,loc)+.55*smoothstep(.85,1.,loc)*smoothstep(.62,.8,nz);
+  float a=c.a,k=clamp(DT*60.,.3,1.2);
+  a+=k*(.2*(wa-4.*a)+.45*a*(1.-a)*(a-.5-bi));
+  c.a=clamp(a,0.,1.);
   float aa=1.5/R.y;
-  vec3 k1=pal(D1.w+HUE),k2=pal(D2.w+HUE);
-  k1=deep(k1);k2=deep(k2);
-  c=drop(c,p,D2,r2,clamp(k2,0.,1.),aa);
-  c=drop(c,p,D1,r1,clamp(k1,0.,1.),aa);
-  c=drop(c,p,D3,D3.w,deep(pal(D3.w*20.+HUE+.5)),aa);
+  c=drop(c,p,D2,r2,deep(pal(D2.w+HUE)),aa);
+  c=drop(c,p,D1,r1,deep(pal(D1.w+HUE)),aa);
+  c=drop(c,p,D3,D3.w*FS.z,deep(pal(D3.w*20.+HUE+.5)),aa);
   gl_FragColor=clamp(c,0.,1.);
+}
+</script>
+<script id="fs7" type="x-shader/x-fragment">
+precision highp float;
+uniform vec2 GD;uniform float MD,DT;uniform vec4 F1,F2,FS;uniform sampler2D VL,PR,DV;
+const float VR=800.;
+float dec(vec2 e){return e.x+e.y/255.;}
+vec2 enc(float x){x=clamp(x,0.,.9999);float h=floor(x*255.);return vec2(h/255.,x*255.-h);}
+vec2 vel(vec2 c){vec4 e=texture2D(VL,c/GD);return(vec2(dec(e.xy),dec(e.zw))-.5)*2.*VR;}
+vec2 vbil(vec2 c){c-=.5;vec2 i=floor(c),f=c-i;i+=.5;return mix(mix(vel(i),vel(i+vec2(1.,0.)),f.x),mix(vel(i+vec2(0.,1.)),vel(i+1.),f.x),f.y);}
+const float PRR=4000.,DR=1000.;
+float pr(vec2 c){return(dec(texture2D(PR,c/GD).xy)-.5)*2.*PRR;}
+float cu(vec2 c){return(dec(texture2D(DV,c/GD).zw)-.5)*2.*DR;}
+vec2 force(vec2 c,vec4 F,float s){vec2 d=c-F.xy*GD;float r=GD.y*.075;return F.zw*s*exp(-dot(d,d)/(r*r));}
+void main(){
+  vec2 c=gl_FragCoord.xy,x=vec2(1.,0.),y=vec2(0.,1.);
+  if(MD<.5){
+    vec2 a=vbil(c-vel(c)*DT)*(1.-DT*.3);
+    float cL=cu(c-x),cR=cu(c+x),cB=cu(c-y),cT=cu(c+y),cC=cu(c);
+    vec2 f=vec2(abs(cT)-abs(cB),abs(cR)-abs(cL));f/=length(f)+1e-4;f*=FS.z*cC;f.y=-f.y;
+    a+=(f+force(c,F1,FS.x)+force(c,F2,FS.y))*DT;
+    gl_FragColor=vec4(enc(a.x/(2.*VR)+.5),enc(a.y/(2.*VR)+.5));
+  }else if(MD<1.5){
+    vec2 C=vel(c),L=vel(c-x),Rr=vel(c+x),Bb=vel(c-y),Tt=vel(c+y);
+    if(c.x<1.)L.x=-C.x;if(c.x>GD.x-1.)Rr.x=-C.x;if(c.y<1.)Bb.y=-C.y;if(c.y>GD.y-1.)Tt.y=-C.y;
+    float dv=.5*(Rr.x-L.x+Tt.y-Bb.y),cl=.5*(Rr.y-L.y-Tt.x+Bb.x);
+    gl_FragColor=vec4(enc(dv/(2.*DR)+.5),enc(cl/(2.*DR)+.5));
+  }else if(MD<2.5||MD>4.5){
+    float k=MD>4.5?.8:1.;
+    float p=(k*(pr(c-x)+pr(c+x)+pr(c-y)+pr(c+y))-(dec(texture2D(DV,c/GD).xy)-.5)*2.*DR)*.25;
+    gl_FragColor=vec4(enc(p/(2.*PRR)+.5),.5,.5);
+  }else{
+    vec2 v=vel(c)-.5*vec2(pr(c+x)-pr(c-x),pr(c+y)-pr(c-y));
+    if(c.x<1.||c.x>GD.x-1.)v.x=0.;if(c.y<1.||c.y>GD.y-1.)v.y=0.;
+    gl_FragColor=vec4(enc(v.x/(2.*VR)+.5),enc(v.y/(2.*VR)+.5));
+  }
 }
 </script>
 <script id="fs2" type="x-shader/x-fragment">
@@ -1015,9 +1064,9 @@ const status=m=>{$('status').textContent=m};
 /* ---------- WebGL ---------- */
 const cv=$('c');const gl=cv.getContext('webgl',{antialias:false,alpha:false});
 if(!gl){status('This browser has WebGL turned off, so the visuals cannot draw. Try Chrome or Firefox.');}
-let P=[],tex,spec=new Uint8Array(512),FB=[],RDB=null,rdW=0,rdH=0,rp=0,wp=0;
+let P=[],tex,spec=new Uint8Array(512),FB=[],RDB=null,OG=null,ogK='',rdW=0,rdH=0,rp=0,wp=0;
 const wbuf=new Uint8Array(2048);spec.fill(128,256);
-const UN='R T B M H BT BC SC SH OUT HUE TR GW MI MP XF PA PB PC PD RG FK SE D1 D2 D3'.split(' ');
+const UN='R T B M H BT BC SC SH OUT HUE TR GW MI MP XF PA PB PC PD RG FK SE D1 D2 D3 GD DT MD F1 F2 FS'.split(' ');
 if(gl){
   const sh=(t,src)=>{const s=gl.createShader(t);gl.shaderSource(s,src);gl.compileShader(s);if(!gl.getShaderParameter(s,gl.COMPILE_STATUS))console.error(gl.getShaderInfoLog(s));return s};
   const mk=(id,samplers)=>{
@@ -1030,7 +1079,7 @@ if(gl){
     return {pr,u};
   };
   gl.getExtension('OES_standard_derivatives');
-  P=[mk('fs',['SP','WS','RS','OS']),mk('fs2',['S0','F','S1']),mk('fs3',['O']),mk('fs4',['PV','SP']),mk('fs5',['PV']),mk('fs6',['PV'])];
+  P=[mk('fs',['SP','WS','RS','OS']),mk('fs2',['S0','F','S1']),mk('fs3',['O']),mk('fs4',['PV','SP']),mk('fs5',['PV']),mk('fs6',['PV','VL']),mk('fs7',['VL','PR','DV'])];
   const vb=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,vb);
   gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,3,-1,-1,3]),gl.STATIC_DRAW);
   gl.enableVertexAttribArray(0);gl.vertexAttribPointer(0,2,gl.FLOAT,false,0,0);
@@ -1038,7 +1087,7 @@ if(gl){
   tex=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,tex);
   gl.pixelStorei(gl.UNPACK_ALIGNMENT,1);
   gl.texImage2D(gl.TEXTURE_2D,0,gl.LUMINANCE,256,2,0,gl.LUMINANCE,gl.UNSIGNED_BYTE,spec);tp();
-  for(let i=0;i<8;i++){const t=gl.createTexture(),f=gl.createFramebuffer();FB.push({t,f})}
+  for(let i=0;i<6;i++){const t=gl.createTexture(),f=gl.createFramebuffer();FB.push({t,f})}
   /* reaction-diffusion grid: each chemical packed into two 8-bit channels, so it works without float textures */
   window.rdSize=(w,h)=>{
     if(w===rdW&&h===rdH&&RDB)return false;rdW=w;rdH=h;
@@ -1046,6 +1095,18 @@ if(gl){
     RDB.forEach(o=>{gl.bindTexture(gl.TEXTURE_2D,o.t);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,w,h,0,gl.RGBA,gl.UNSIGNED_BYTE,null);
       for(const [k,v] of [[gl.TEXTURE_MIN_FILTER,gl.NEAREST],[gl.TEXTURE_MAG_FILTER,gl.NEAREST],[gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE],[gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE]])gl.texParameteri(gl.TEXTURE_2D,k,v);
       gl.bindFramebuffer(gl.FRAMEBUFFER,o.f);gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,o.t,0)});
+    return true;
+  };
+  /* oil fluid grid (velocity, pressure, divergence+curl), values packed into 8-bit pairs */
+  /* OG[5], OG[6]: the oil itself (colour + amount), at its own size so a resolution change doesn't wipe it */
+  window.ogSize=(w,h,dw,dh)=>{
+    const key=[w,h,dw,dh].join();if(key===ogK&&OG)return false;ogK=key;
+    if(!OG)OG=[0,1,2,3,4,5,6].map(()=>({t:gl.createTexture(),f:gl.createFramebuffer()}));
+    OG.forEach((o,i)=>{const d=i>4,fl=d?gl.LINEAR:gl.NEAREST;gl.bindTexture(gl.TEXTURE_2D,o.t);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,d?dw:w,d?dh:h,0,gl.RGBA,gl.UNSIGNED_BYTE,null);
+      for(const [k,v] of [[gl.TEXTURE_MIN_FILTER,fl],[gl.TEXTURE_MAG_FILTER,fl],[gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE],[gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE]])gl.texParameteri(gl.TEXTURE_2D,k,v);
+      gl.bindFramebuffer(gl.FRAMEBUFFER,o.f);gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,o.t,0);
+      if(d)gl.clearColor(0,0,0,0);else gl.clearColor(127/255,128/255,127/255,128/255);gl.clear(gl.COLOR_BUFFER_BIT)});
+    gl.clearColor(0,0,0,1);
     return true;
   };
   FB.size=(w,h)=>FB.forEach(o=>{gl.bindTexture(gl.TEXTURE_2D,o.t);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,w,h,0,gl.RGBA,gl.UNSIGNED_BYTE,null);tp();gl.bindFramebuffer(gl.FRAMEBUFFER,o.f);gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,o.t,0);gl.clearColor(0,0,0,1);gl.clear(gl.COLOR_BUFFER_BIT)});
@@ -1060,7 +1121,7 @@ const resize=()=>{
   Object.assign(cv.style,{width:w+'px',height:h+'px',left:(W-w)/2+'px',top:(H-h)/2+'px'});
   const k=Math.min(S.qual*(S.autoRes?dyn:1)*Math.min(window.devicePixelRatio||1,2),4096/Math.max(w,h));
   cv.width=Math.max(2,Math.round(w*k));cv.height=Math.max(2,Math.round(h*k));
-  const ri=$('resInfo');if(ri)ri.textContent='Rendering '+cv.width+'×'+cv.height+(S.autoRes&&dyn<1?' (lowered to keep it smooth)':'');if(gl){FB.size(cv.width,cv.height);oilReady=false;gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.viewport(0,0,cv.width,cv.height)}};
+  const ri=$('resInfo');if(ri)ri.textContent='Rendering '+cv.width+'×'+cv.height+(S.autoRes&&dyn<1?' (lowered to keep it smooth)':'');if(gl){FB.size(cv.width,cv.height);gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.viewport(0,0,cv.width,cv.height)}};
 const ro=new ResizeObserver(resize);ro.observe(document.body);
 
 /* ---------- Audio ---------- */
@@ -1244,7 +1305,7 @@ addEventListener('keydown',e=>{
 /* ---------- Loop ---------- */
 let rdBeat=0,rdT=0,rdSeed=[0,0,0],rdFK=[.0545,.062];
 const RD_FK=[[.0545,.062],[.0367,.0649],[.029,.057],[.035,.065],[.039,.058],[.026,.051]];
-let oilD=[[0,0,-9,0],[0,0,-9,0],[0,0,-9,.02]],oilBeat=0,oilT=0,op=0,oilReady=false;
+let oilD=[[0,0,-9,0],[0,0,-9,0],[0,0,-9,.02]],oilBeat=0,oilT=0,op=0,oilN=0,oilF=[.5,.5,1,0],oilFt=-9,oilFs=0,ogP=0;
 let fxNow=null,curSc=S.scene,curMi=mir(),prevSc=curSc,prevMi=curMi,xf=1,palNow=null,ft=1/60,lastAdj=0,ping=0,t=0,last=performance.now(),eB=0,eM=0,eH=0,bAvg=.2,beat=0,lastBeat=0,beats=0,hue=0,hueT=0;
 const band=(a,b)=>{let s=0;for(let i=a;i<b;i++)s+=fbuf[i];return s/(b-a)/255};
 const env=(e,v)=>v>e?e+(v-e)*.6:e+(v-e)*.12;
@@ -1305,7 +1366,7 @@ const frame=now=>{
     if(!palNow)palNow={a:[...tp.a],b:[...tp.b],c:[...tp.c],d:[...tp.d]};
     const pk=1-Math.exp(-dt*3.5);
     for(const key of'abcd')for(let i=0;i<3;i++)palNow[key][i]+=(tp[key][i]-palNow[key][i])*pk;
-    const p=palNow,vals={R:[cv.width,cv.height],T:t,B:Math.min(eB,1.2),M:Math.min(eM,1.2),H:Math.min(eH,1.2),BT:beat,BC:live?beats:Math.floor(now/600),SC:S.scene,SH:S.shape,OUT:S.out,HUE:hue%1,TR:fxNow.tr,GW:fxNow.gw,MI:curMi,MP:prevMi,XF:xf,PA:p.a,PB:p.b,PC:p.c,PD:p.d,RG:[rdW||1,rdH||1],FK:rdFK,SE:[0,0,0],D1:[0,0,9,0],D2:[0,0,9,0],D3:[0,0,9,0]};
+    const p=palNow,vals={R:[cv.width,cv.height],T:t,B:Math.min(eB,1.2),M:Math.min(eM,1.2),H:Math.min(eH,1.2),BT:beat,BC:live?beats:Math.floor(now/600),SC:S.scene,SH:S.shape,OUT:S.out,HUE:hue%1,TR:fxNow.tr,GW:fxNow.gw,MI:curMi,MP:prevMi,XF:xf,PA:p.a,PB:p.b,PC:p.c,PD:p.d,RG:[rdW||1,rdH||1],FK:rdFK,SE:[0,0,0],D1:[0,0,9,0],D2:[0,0,9,0],D3:[0,0,9,0],GD:[1,1],DT:.016,MD:0,F1:[0,0,0,0],F2:[0,0,0,0],FS:[0,0,0,0]};
     const use=(k,fb)=>{const g=P[k];gl.useProgram(g.pr);gl.bindFramebuffer(gl.FRAMEBUFFER,fb);for(const n of UN){const l=g.u[n];if(!l)continue;const v=vals[n];if(n==='R'||(Array.isArray(v)&&v.length===2))gl.uniform2f(l,v[0],v[1]);else if(Array.isArray(v)&&v.length===4)gl.uniform4fv(l,v);else if(Array.isArray(v))gl.uniform3fv(l,v);else gl.uniform1f(l,v)}};
     const bind=(u,t)=>{gl.activeTexture(gl.TEXTURE0+u);gl.bindTexture(gl.TEXTURE_2D,t)};
     const cur=FB[1+ping],prev=FB[2-ping];
@@ -1326,14 +1387,30 @@ const frame=now=>{
       rdSeed=[0,0,0];gl.viewport(0,0,cv.width,cv.height);
     }
     if(need(16)){
-      if(!oilReady){gl.clearColor(0,0,0,0);for(const o of [FB[6],FB[7]]){gl.bindFramebuffer(gl.FRAMEBUFFER,o.f);gl.clear(gl.COLOR_BUFFER_BIT)}gl.clearColor(0,0,0,1);oilReady=true}
-      const ts=now/1000,ar=cv.width/cv.height,rnd=()=>[(Math.random()-.5)*.8*Math.min(ar,1.6),(Math.random()-.5)*.7];
-      if((live&&beats!==oilBeat)||(!live&&now-oilT>1400)){oilBeat=beats;oilT=now;oilD[1]=oilD[0];oilD[0]=[...rnd(),ts,Math.random()]}
-      if(live&&Math.random()<eH*.05&&ts-oilD[2][2]>.25)oilD[2]=[...rnd(),ts,.03+.03*Math.random()];
+      const ar=cv.width/cv.height,gh=TOUCH?170:230,gw=Math.max(16,Math.round(gh*ar)),dh=Math.round(Math.min(TOUCH?760:1080,innerHeight*Math.min(devicePixelRatio||1,2))/(ar<1?Math.max(ar*1.6,1):1)),dw=Math.round(dh*ar);
+      ogSize(gw,gh,dw,dh);
+      const ts=now/1000,rnd=()=>[(Math.random()-.5)*.8*Math.min(ar,1.6),(Math.random()-.5)*.7];
+      const tick=live?beats!==oilBeat:now-oilT>800;
+      if(tick){oilBeat=beats;oilT=now;oilN++;
+        oilD[1]=oilD[0];oilD[0]=[...rnd(),ts,Math.random()];
+        const a=Math.random()*6.283;oilF=[.15+.7*Math.random(),.15+.7*Math.random(),Math.cos(a),Math.sin(a)];oilFt=ts;oilFs=900*(.6+Math.min(eB,1.2)*.8)}
+      if(live&&Math.random()<eH*.04&&ts-oilD[2][2]>.3)oilD[2]=[...rnd(),ts,.025+.025*Math.random()];
+      const dts=Math.min(dt,1/30)*fxNow.sp,sa=ts*.11,sp=[.5+.3*Math.cos(sa*1.3),.5+.3*Math.sin(sa)],sv=[-1.3*Math.sin(sa*1.3),Math.cos(sa)],sl=Math.hypot(...sv);
+      vals.GD=[gw,gh];vals.DT=dts;vals.F1=oilF;vals.F2=[...sp,sv[0]/sl,sv[1]/sl];
+      vals.FS=[ts-oilFt<.35?oilFs*Math.exp(-(ts-oilFt)*5):0,60+140*Math.min(eM,1.2),3.5,.02];
+      gl.viewport(0,0,gw,gh);
+      vals.MD=0;use(6,OG[1].f);bind(0,OG[0].t);bind(1,OG[2+ogP].t);bind(2,OG[4].t);gl.drawArrays(gl.TRIANGLES,0,3);
+      vals.MD=1;use(6,OG[4].f);bind(0,OG[1].t);bind(2,null);gl.drawArrays(gl.TRIANGLES,0,3);
+      bind(2,OG[4].t);
+      const it=Math.round(10+10*dyn);
+      for(let i=0;i<it;i++){vals.MD=i===0?5:2;use(6,OG[3-ogP].f);bind(1,OG[2+ogP].t);gl.drawArrays(gl.TRIANGLES,0,3);ogP^=1}
+      vals.MD=3;use(6,OG[0].f);bind(0,OG[1].t);bind(1,OG[2+ogP].t);gl.drawArrays(gl.TRIANGLES,0,3);
+      bind(2,null);
       vals.D1=[oilD[0][0],oilD[0][1],ts-oilD[0][2],oilD[0][3]];vals.D2=[oilD[1][0],oilD[1][1],ts-oilD[1][2],oilD[1][3]];vals.D3=[oilD[2][0],oilD[2][1],ts-oilD[2][2],oilD[2][3]];
-      use(5,FB[7-op].f);bind(0,FB[6+op].t);gl.drawArrays(gl.TRIANGLES,0,3);op^=1;
+      vals.FS=[0,0,Math.sqrt(Math.min(ar,1.78)/1.78),vals.FS[3]];vals.R=[dw,dh];gl.viewport(0,0,dw,dh);use(5,OG[6-op].f);bind(0,OG[5+op].t);bind(1,OG[0].t);gl.drawArrays(gl.TRIANGLES,0,3);op^=1;
+      vals.R=[cv.width,cv.height];gl.viewport(0,0,cv.width,cv.height);
     }
-    vals.SC=curSc;use(0,FB[0].f);bind(0,tex);bind(1,FB[4+wp].t);bind(2,RDB?RDB[rp].t:null);bind(3,FB[6+op].t);gl.drawArrays(gl.TRIANGLES,0,3);
+    vals.SC=curSc;use(0,FB[0].f);bind(0,tex);bind(1,FB[4+wp].t);bind(2,RDB?RDB[rp].t:null);bind(3,OG?OG[5+op].t:null);gl.drawArrays(gl.TRIANGLES,0,3);
     if(xf<1){vals.SC=prevSc;use(0,FB[3].f);gl.drawArrays(gl.TRIANGLES,0,3)}
     bind(1,null);bind(2,null);bind(3,null);
     use(1,cur.f);bind(0,FB[0].t);bind(1,prev.t);bind(2,FB[3].t);gl.drawArrays(gl.TRIANGLES,0,3);
