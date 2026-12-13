@@ -110,6 +110,7 @@ body.dragging #drop{display:grid}
   <div class="chips" id="pals"></div>
   <div class="lab">Like &amp; subscribe pop-ups</div>
   <div class="arow"><label class="chk"><input id="cta" type="checkbox"> Show one every</label><select id="ctaN" class="mini" aria-label="Minutes between pop-ups"></select><span>minutes</span></div>
+  <div class="sl"><label for="ctaSz">Pop-up size</label><input id="ctaSz" type="range" min="0.5" max="1.4" step="0.05"><output id="ctaSzV"></output></div>
   <div class="row" style="margin-top:8px"><button id="ctaBtn">Show one now (U)</button></div>
   <div class="sub">The first one shows 2 minutes in, then they take turns: Hit That Sub, Double Tap, Sub Life, Double Tap. Each pops in on a beat and stays about 8 seconds, right by YouTube's Subscribe button (bottom left) or Like button (bottom right). With the 9:16 canvas they move to where those buttons are on a phone.</div>
   <div class="lab">Output</div>
@@ -1386,7 +1387,7 @@ const PALS=[
   {n:'Full spectrum',a:[.5,.5,.5],b:[.5,.5,.5],c:[1,1,1],d:[0,.33,.67]}
 ];
 const KEY='gst-v1';
-let S={aspect:0,scene:4,trails:.5,glow:.7,mirror:1,mirAuto:true,xdur:1.5,pal:0,out:1,shape:0,sens:1.2,speed:1,qual:1,autoRes:true,auto:true,autoN:32,rotOff:[],autoPal:false,autoPalN:16,fxAuto:true,fxMan:{},cta:true,ctaN:10};
+let S={aspect:0,scene:4,trails:.5,glow:.7,mirror:1,mirAuto:true,xdur:1.5,pal:0,out:1,shape:0,sens:1.2,speed:1,qual:1,autoRes:true,auto:true,autoN:32,rotOff:[],autoPal:false,autoPalN:16,fxAuto:true,fxMan:{},cta:true,ctaN:10,ctaSz:1};
 try{const sv=localStorage.getItem(KEY);if(sv)Object.assign(S,JSON.parse(sv));else if(matchMedia('(pointer:coarse)').matches)S.out=0}catch(e){}
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
 
@@ -1594,7 +1595,7 @@ const sync=()=>{
   $('auto').checked=S.auto;$('autoRes').checked=S.autoRes;$('autoLvl').checked=S.autoLvl;
   [...$('rotList').children].forEach((b,i)=>{const on=inRot(i);b.classList.toggle('on',on);b.setAttribute('aria-pressed',on)});
   $('autoN').value=S.autoN;$('autoPal').checked=S.autoPal;$('autoPalN').value=S.autoPalN;
-  $('cta').checked=S.cta;$('ctaN').value=S.ctaN;$('ctaN').disabled=!S.cta;
+  $('cta').checked=S.cta;$('ctaN').value=S.ctaN;$('ctaSz').value=S.ctaSz;$('ctaSzV').textContent=Math.round(S.ctaSz*100)+'%';$('ctaN').disabled=!S.cta;
   $('autoN').disabled=!S.auto;$('rotList').style.opacity=S.auto?1:.5;$('autoPalN').disabled=!S.autoPal;
   save();
 };
@@ -1609,6 +1610,7 @@ $('auto').onchange=e=>{S.auto=e.target.checked;sync()};
 $('autoN').onchange=e=>{S.autoN=+e.target.value;sync()};
 $('cta').onchange=e=>{S.cta=e.target.checked;if(S.cta)ctaNext=performance.now()+120000;sync()};
 $('ctaN').onchange=e=>{S.ctaN=+e.target.value;ctaNext=Math.min(ctaNext,performance.now()+S.ctaN*60000);sync()};
+$('ctaSz').oninput=e=>{S.ctaSz=+e.target.value;sync()};
 $('ctaBtn').onclick=()=>{ctaPend=performance.now()};
 $('autoPal').onchange=e=>{S.autoPal=e.target.checked;sync()};
 $('autoPalN').onchange=e=>{S.autoPalN=+e.target.value;sync()};
@@ -1635,8 +1637,9 @@ const ctaVals=now=>{
   const pop=e<.5?(x=>1+2.7*(x-1)**3+1.7*(x-1)**2)(e/.5):1,out=e>D-.6?1-(e-(D-.6))/.6:1;
   const sc=Math.max(0,pop)*(.75+.25*out),al=Math.min(1,e/.15)*out;
   const asp=cv.width/cv.height,sub=ctaCur!==1;let x,y,sz;
-  if(asp>=1){sz=.42;y=-.5+sz/2+.075;x=sub?-asp/2+sz/2+.04:asp/2-sz/2-.04}
-  else{const w=asp;if(sub){sz=Math.min(.3,w*.55);x=-w/2+sz/2+.03;y=-.19}else{sz=Math.min(.26,w*.47);x=w/2-sz/2-.085;y=-.06}}
+  const k=S.ctaSz||1;
+  if(asp>=1){sz=.32*k;y=-.5+sz/2+.07;x=sub?-asp/2+sz/2+.035:asp/2-sz/2-.035}
+  else{const w=asp;if(sub){sz=Math.min(.23,w*.42)*k;x=-w/2+sz/2+.03;y=-.25+sz/2}else{sz=Math.min(.2,w*.36)*k;x=w/2-sz/2-.085;y=-.06}}
   const rot=(sub?-.06:.06)*(1-pop)+.025*Math.sin(e*2.2);
   return {CA:[sc,al,ctaCur,0],CB:[x,y,sz,rot]};
 };
