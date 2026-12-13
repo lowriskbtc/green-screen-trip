@@ -110,6 +110,7 @@ reaches it within 1–2 minutes, including on the streamer's machine.
 | 17 | Fire | Off | Fire rises from the bottom and has a direction; Mirror doubles the plumes with a seam, Quad puts flames upside down |
 | 18 | Storm | Off | A landscape with a ground and a single bolt; Mirror doubles the bolt, Quad puts the hills in the sky |
 | 19 | Stage | Off | A stage and a crowd with a floor; any mirror puts people in the sky or splits the stage |
+| 20 | Logo | Off | Text: any mirror flips or doubles the letters |
 
 All rows were checked against `tools/mirror-sheet.js` sheets on 2026-12-12.
 Re-run the sheet whenever you change a scene.
@@ -141,3 +142,4 @@ Values ease in during the transition.
 | 17 | Fire | .1 | .6 | 1 | The simulation already carries the motion; extra glow gives the flames their bloom without washing them out |
 | 18 | Storm | .2 | .7 | 1 | Glow makes the bolts and lit clouds bloom; light trails let each flash linger like an afterimage |
 | 19 | Stage | .12 | .75 | 1 | Glow makes the lasers and blinders bloom in the haze; a little trail smooths the sweeping beams without smearing the crowd |
+| 20 | Logo | .08 | .35 | 1 | Low glow keeps the chrome crisp and high-contrast; almost no trail so the letters stay sharp when they pump |
