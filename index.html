@@ -125,7 +125,7 @@ body.dragging #drop{display:grid}
   <div class="seg" id="rotList" style="--n:4"></div>
   <div class="arow"><label class="chk"><input id="autoPal" type="checkbox"> Switch colours every</label><select id="autoPalN" class="mini" aria-label="Beats between colour changes"></select><span>beats</span></div>
   <div class="row" style="margin-top:12px"><button id="fsBtn">Fullscreen</button></div>
-  <p class="help"><kbd>1</kbd>–<kbd>9</kbd>, <kbd>0</kbd>, <kbd>-</kbd>, <kbd>=</kbd>, <kbd>R</kbd>, <kbd>W</kbd>, <kbd>Y</kbd>, <kbd>A</kbd> scenes · <kbd>M</kbd> mirror · <kbd>V</kbd> canvas · <kbd>C</kbd> colours · <kbd>O</kbd> output · <kbd>H</kbd> hide · <kbd>F</kbd> fullscreen · <kbd>Space</kbd> play/pause. Controls fade while music plays; move the mouse to bring them back. For a live stream: press Live input and pick his audio interface, go fullscreen, then in OBS add a Window Capture of this browser with a Chroma Key filter (green or blue), layered above the camera. Full picture mode goes below the camera instead.</p>
+  <p class="help"><kbd>1</kbd>–<kbd>9</kbd>, <kbd>0</kbd>, <kbd>-</kbd>, <kbd>=</kbd>, <kbd>R</kbd>, <kbd>W</kbd>, <kbd>Y</kbd>, <kbd>A</kbd>, <kbd>L</kbd> scenes · <kbd>M</kbd> mirror · <kbd>V</kbd> canvas · <kbd>C</kbd> colours · <kbd>O</kbd> output · <kbd>H</kbd> hide · <kbd>F</kbd> fullscreen · <kbd>Space</kbd> play/pause. Controls fade while music plays; move the mouse to bring them back. For a live stream: press Live input and pick his audio interface, go fullscreen, then in OBS add a Window Capture of this browser with a Chroma Key filter (green or blue), layered above the camera. Full picture mode goes below the camera instead.</p>
 </aside>
 <div id="toast" role="status"></div>
 <div id="drop">Drop a song to play it</div>
@@ -792,9 +792,28 @@ vec3 rdS(vec2 p){
   col+=pal(.12+HUE)*length(gr)*6.*(.4+H*.8);
   return col*(.85+B*.35+BT*.2);
 }
+uniform sampler2D OS;
+vec3 oilS(vec2 p){
+  vec2 uv=gl_FragCoord.xy/R,px=1.5/R;
+  vec4 d=texture2D(OS,uv);
+  float ax=texture2D(OS,uv+vec2(px.x,0.)).a-texture2D(OS,uv-vec2(px.x,0.)).a;
+  float ay=texture2D(OS,uv+vec2(0.,px.y)).a-texture2D(OS,uv-vec2(0.,px.y)).a;
+  vec2 gr=vec2(ax,ay);
+  vec4 dr=texture2D(OS,uv-gr*.012);
+  float m=smoothstep(.36,.5,dr.a);
+  vec3 bg=vec3(.03,.022,.035)+pal(.08+HUE)*.05*(1.-.6*dot(p,p))*(.8+B*.4);
+  vec3 oc=dr.rgb*(.75+.45*smoothstep(.5,1.,dr.a));oc=max(mix(vec3(dot(oc,vec3(.3,.5,.2))),oc,1.2),0.);
+  float rim=smoothstep(.25,.43,dr.a)*smoothstep(.62,.44,dr.a);
+  vec3 col=mix(bg,oc,m);
+  col*=1.-.45*rim;
+  col+=pal(dr.a*3.+T*.08+uv.x*.6+HUE)*rim*(.35+H*.5);
+  vec3 nn=normalize(vec3(-gr*18.,1.));
+  col+=vec3(1.,.97,.9)*pow(max(dot(nn,normalize(vec3(-.35,.45,.8))),0.),30.)*m*.45;
+  return col*(.9+B*.25+BT*.15);
+}
 void main(){
   vec2 p=(gl_FragCoord.xy-.5*R)/R.y;
-  vec3 c=SC<.5?kal(p):SC<1.5?tun(p):SC<2.5?spi(p):SC<3.5?melt(p):SC<4.5?fra(p):SC<5.5?cor(p):SC<6.5?por(p):SC<7.5?chip(p):SC<8.5?tor(p):SC<9.5?gal(p):SC<10.5?road(p):SC<11.5?stl(p):SC<12.5?rainS(p):SC<13.5?wrpS():SC<14.5?hypS(p):rdS(p);
+  vec3 c=SC<.5?kal(p):SC<1.5?tun(p):SC<2.5?spi(p):SC<3.5?melt(p):SC<4.5?fra(p):SC<5.5?cor(p):SC<6.5?por(p):SC<7.5?chip(p):SC<8.5?tor(p):SC<9.5?gal(p):SC<10.5?road(p):SC<11.5?stl(p):SC<12.5?rainS(p):SC<13.5?wrpS():SC<14.5?hypS(p):SC<15.5?rdS(p):oilS(p);
   if(abs(SC-13.)>.5)c=1.-exp(-max(c,0.)*1.35);
   gl_FragColor=vec4(c,1.);
 }
@@ -849,6 +868,48 @@ void main(){
   Bv+=.5*lap.y+abb-(FK.y+FK.x)*Bv;
   if(SE.z>0.){float sd=length(gl_FragCoord.xy-SE.xy*RG);Bv=max(Bv,SE.z*.7*smoothstep(6.,4.,sd));}
   gl_FragColor=vec4(en(A),en(Bv));
+}
+</script>
+<script id="fs6" type="x-shader/x-fragment">
+precision highp float;
+uniform vec2 R;uniform float T,B,M,H,BT,HUE;uniform vec3 PA,PB,PC,PD;uniform vec4 D1,D2,D3;uniform sampler2D PV;
+vec3 pal(float t){return PA+PB*cos(6.2832*(PC*t+PD));}
+float h(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
+float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1.,0.)),f.x),mix(h(i+vec2(0.,1.)),h(i+1.),f.x),f.y);}
+float psi(vec2 p){return n(p*1.3+vec2(T*.04,-T*.03))+.45*n(p*2.9-vec2(T*.06,T*.025))+.2*n(p*6.1+T*.05);}
+vec2 push(vec2 p,vec4 d,float r0){
+  vec2 v=p-d.xy;float dl=length(v)+1e-4;float rd=r0*(1.-exp(-d.z*3.5));
+  return v/dl*exp(-d.z*2.5)*smoothstep(rd*2.6,rd*.6,dl)*.9;
+}
+vec3 deep(vec3 k){k=max(k,0.);k-=min(min(k.r,k.g),k.b)*.55;k=pow(k,vec3(1.5));return k/max(max(k.r,k.g),max(k.b,.05));}
+vec4 drop(vec4 c,vec2 p,vec4 d,float r0,vec3 col,float aa){
+  if(d.z<0.||d.z>.9)return c;
+  float rd=r0*(1.-exp(-d.z*3.5)),l=length(p-d.xy);float m=smoothstep(rd+aa,rd-aa,l);
+  float rg=.5+.5*sin(l/max(r0,.01)*7.+d.w*20.);
+  vec3 k=mix(col,mix(col,col.gbr,.6),smoothstep(.3,.9,rg)*.5);
+  return mix(c,vec4(mix(k,c.rgb,step(.5,c.a)*.25),1.),m*smoothstep(.9,.5,d.z));
+}
+void main(){
+  vec2 uv=gl_FragCoord.xy/R,p=(gl_FragCoord.xy-.5*R)/R.y;
+  float e=.01;
+  vec2 v=vec2(psi(p+vec2(0.,e))-psi(p-vec2(0.,e)),-(psi(p+vec2(e,0.))-psi(p-vec2(e,0.))))/(2.*e);
+  v*=.13*(.45+M*.8+B*.35);
+  float sw=sin(T*.07)*(.5+.3*sin(T*.031));
+  v+=vec2(-p.y,p.x)*sw*.35*smoothstep(1.2,.1,length(p));
+  float r1=.13+.08*h(D1.xy),r2=.13+.08*h(D2.xy);
+  v+=push(p,D1,r1)+push(p,D2,r2)*.6;
+  vec4 c=texture2D(PV,uv-v/60.*vec2(R.y/R.x,1.));
+  vec2 q=1./R;vec2 o=uv-v/60.*vec2(R.y/R.x,1.);
+  vec4 bl=(texture2D(PV,o+vec2(q.x,0.))+texture2D(PV,o-vec2(q.x,0.))+texture2D(PV,o+vec2(0.,q.y))+texture2D(PV,o-vec2(0.,q.y)))*.25;
+  c.rgb=clamp(c.rgb+(c.rgb-bl.rgb)*.1*smoothstep(.6,.8,min(c.a,bl.a)),0.,1.);
+  c.a-=step(.8,h(vec2(floor(T*90.),3.7)))/255.;
+  float aa=1.5/R.y;
+  vec3 k1=pal(D1.w+HUE),k2=pal(D2.w+HUE);
+  k1=deep(k1);k2=deep(k2);
+  c=drop(c,p,D2,r2,clamp(k2,0.,1.),aa);
+  c=drop(c,p,D1,r1,clamp(k1,0.,1.),aa);
+  c=drop(c,p,D3,D3.w,deep(pal(D3.w*20.+HUE+.5)),aa);
+  gl_FragColor=clamp(c,0.,1.);
 }
 </script>
 <script id="fs2" type="x-shader/x-fragment">
@@ -922,14 +983,14 @@ void main(){
 <script>
 {
 const $=id=>document.getElementById(id);
-const SCENES=['Mandala','Tunnel','Spiral','Melt','Fractal','Coral','Portal','Circuit','Torus','Galaxy','Rainbow Highway','Stealie','Rain','Warp','Hyperbolic','Alive'];
+const SCENES=['Mandala','Tunnel','Spiral','Melt','Fractal','Coral','Portal','Circuit','Torus','Galaxy','Rainbow Highway','Stealie','Rain','Warp','Hyperbolic','Alive','Oil'];
 const ASPECTS=['Fill window','16:9','9:16'];
 const MIRRORS=['Off','Mirror','Quad'];
 /* best mirror per scene: Mandala Off, Tunnel Quad, Spiral Off, Melt Mirror, Fractal Mirror, Coral Mirror, Portal Off, Circuit Off, Torus Quad */
-const BEST_MIR=[0,2,0,1,1,1,0,0,2,0,0,0,0,1,0,0];
+const BEST_MIR=[0,2,0,1,1,1,0,0,2,0,0,0,0,1,0,0,1];
 const mir=()=>S.mirAuto?BEST_MIR[S.scene]:S.mirror;
 /* best [trails, glow, speed] per scene; see SOP.md for the reasoning */
-const BEST_FX=[[.35,.6,.9],[.55,.55,1.1],[.5,.6,1],[.65,.5,.8],[.45,.75,1],[.25,.35,.8],[.6,.8,1],[.2,.65,.9],[.4,.55,.9],[.55,.65,1.1],[.25,.75,1.15],[.2,.55,.9],[.35,.85,1],[.1,.35,1],[.2,.45,1],[.15,.45,1]];
+const BEST_FX=[[.35,.6,.9],[.55,.55,1.1],[.5,.6,1],[.65,.5,.8],[.45,.75,1],[.25,.35,.8],[.6,.8,1],[.2,.65,.9],[.4,.55,.9],[.55,.65,1.1],[.25,.75,1.15],[.2,.55,.9],[.35,.85,1],[.1,.35,1],[.2,.45,1],[.15,.45,1],[.1,.45,1]];
 const fxFor=i=>{const m=S.fxMan&&S.fxMan[i];return !S.fxAuto&&m?m:BEST_FX[i]};
 let fxScene=-1;
 const applyFx=()=>{const f=fxFor(S.scene);S.trails=f[0];S.glow=f[1];S.speed=f[2];fxScene=S.scene};
@@ -956,7 +1017,7 @@ const cv=$('c');const gl=cv.getContext('webgl',{antialias:false,alpha:false});
 if(!gl){status('This browser has WebGL turned off, so the visuals cannot draw. Try Chrome or Firefox.');}
 let P=[],tex,spec=new Uint8Array(512),FB=[],RDB=null,rdW=0,rdH=0,rp=0,wp=0;
 const wbuf=new Uint8Array(2048);spec.fill(128,256);
-const UN='R T B M H BT BC SC SH OUT HUE TR GW MI MP XF PA PB PC PD RG FK SE'.split(' ');
+const UN='R T B M H BT BC SC SH OUT HUE TR GW MI MP XF PA PB PC PD RG FK SE D1 D2 D3'.split(' ');
 if(gl){
   const sh=(t,src)=>{const s=gl.createShader(t);gl.shaderSource(s,src);gl.compileShader(s);if(!gl.getShaderParameter(s,gl.COMPILE_STATUS))console.error(gl.getShaderInfoLog(s));return s};
   const mk=(id,samplers)=>{
@@ -969,7 +1030,7 @@ if(gl){
     return {pr,u};
   };
   gl.getExtension('OES_standard_derivatives');
-  P=[mk('fs',['SP','WS','RS']),mk('fs2',['S0','F','S1']),mk('fs3',['O']),mk('fs4',['PV','SP']),mk('fs5',['PV'])];
+  P=[mk('fs',['SP','WS','RS','OS']),mk('fs2',['S0','F','S1']),mk('fs3',['O']),mk('fs4',['PV','SP']),mk('fs5',['PV']),mk('fs6',['PV'])];
   const vb=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,vb);
   gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,3,-1,-1,3]),gl.STATIC_DRAW);
   gl.enableVertexAttribArray(0);gl.vertexAttribPointer(0,2,gl.FLOAT,false,0,0);
@@ -977,7 +1038,7 @@ if(gl){
   tex=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,tex);
   gl.pixelStorei(gl.UNPACK_ALIGNMENT,1);
   gl.texImage2D(gl.TEXTURE_2D,0,gl.LUMINANCE,256,2,0,gl.LUMINANCE,gl.UNSIGNED_BYTE,spec);tp();
-  for(let i=0;i<6;i++){const t=gl.createTexture(),f=gl.createFramebuffer();FB.push({t,f})}
+  for(let i=0;i<8;i++){const t=gl.createTexture(),f=gl.createFramebuffer();FB.push({t,f})}
   /* reaction-diffusion grid: each chemical packed into two 8-bit channels, so it works without float textures */
   window.rdSize=(w,h)=>{
     if(w===rdW&&h===rdH&&RDB)return false;rdW=w;rdH=h;
@@ -999,7 +1060,7 @@ const resize=()=>{
   Object.assign(cv.style,{width:w+'px',height:h+'px',left:(W-w)/2+'px',top:(H-h)/2+'px'});
   const k=Math.min(S.qual*(S.autoRes?dyn:1)*Math.min(window.devicePixelRatio||1,2),4096/Math.max(w,h));
   cv.width=Math.max(2,Math.round(w*k));cv.height=Math.max(2,Math.round(h*k));
-  const ri=$('resInfo');if(ri)ri.textContent='Rendering '+cv.width+'×'+cv.height+(S.autoRes&&dyn<1?' (lowered to keep it smooth)':'');if(gl){FB.size(cv.width,cv.height);gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.viewport(0,0,cv.width,cv.height)}};
+  const ri=$('resInfo');if(ri)ri.textContent='Rendering '+cv.width+'×'+cv.height+(S.autoRes&&dyn<1?' (lowered to keep it smooth)':'');if(gl){FB.size(cv.width,cv.height);oilReady=false;gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.viewport(0,0,cv.width,cv.height)}};
 const ro=new ResizeObserver(resize);ro.observe(document.body);
 
 /* ---------- Audio ---------- */
@@ -1170,6 +1231,7 @@ addEventListener('keydown',e=>{
   else if(k==='w'){S.scene=13;sync()}
   else if(k==='y'){S.scene=14;sync()}
   else if(k==='a'){S.scene=15;sync()}
+  else if(k==='l'){S.scene=16;sync()}
   else if(k==='v'){S.aspect=(S.aspect+1)%3;sync();resize()}
   else if(k==='m'){S.mirror=(mir()+1)%3;S.mirAuto=false;sync()}
   else if(k==='c'){S.pal=(S.pal+1)%PALS.length;sync()}
@@ -1182,6 +1244,7 @@ addEventListener('keydown',e=>{
 /* ---------- Loop ---------- */
 let rdBeat=0,rdT=0,rdSeed=[0,0,0],rdFK=[.0545,.062];
 const RD_FK=[[.0545,.062],[.0367,.0649],[.029,.057],[.035,.065],[.039,.058],[.026,.051]];
+let oilD=[[0,0,-9,0],[0,0,-9,0],[0,0,-9,.02]],oilBeat=0,oilT=0,op=0,oilReady=false;
 let fxNow=null,curSc=S.scene,curMi=mir(),prevSc=curSc,prevMi=curMi,xf=1,palNow=null,ft=1/60,lastAdj=0,ping=0,t=0,last=performance.now(),eB=0,eM=0,eH=0,bAvg=.2,beat=0,lastBeat=0,beats=0,hue=0,hueT=0;
 const band=(a,b)=>{let s=0;for(let i=a;i<b;i++)s+=fbuf[i];return s/(b-a)/255};
 const env=(e,v)=>v>e?e+(v-e)*.6:e+(v-e)*.12;
@@ -1242,8 +1305,8 @@ const frame=now=>{
     if(!palNow)palNow={a:[...tp.a],b:[...tp.b],c:[...tp.c],d:[...tp.d]};
     const pk=1-Math.exp(-dt*3.5);
     for(const key of'abcd')for(let i=0;i<3;i++)palNow[key][i]+=(tp[key][i]-palNow[key][i])*pk;
-    const p=palNow,vals={R:[cv.width,cv.height],T:t,B:Math.min(eB,1.2),M:Math.min(eM,1.2),H:Math.min(eH,1.2),BT:beat,BC:live?beats:Math.floor(now/600),SC:S.scene,SH:S.shape,OUT:S.out,HUE:hue%1,TR:fxNow.tr,GW:fxNow.gw,MI:curMi,MP:prevMi,XF:xf,PA:p.a,PB:p.b,PC:p.c,PD:p.d,RG:[rdW||1,rdH||1],FK:rdFK,SE:[0,0,0]};
-    const use=(k,fb)=>{const g=P[k];gl.useProgram(g.pr);gl.bindFramebuffer(gl.FRAMEBUFFER,fb);for(const n of UN){const l=g.u[n];if(!l)continue;const v=vals[n];if(n==='R'||(Array.isArray(v)&&v.length===2))gl.uniform2f(l,v[0],v[1]);else if(Array.isArray(v))gl.uniform3fv(l,v);else gl.uniform1f(l,v)}};
+    const p=palNow,vals={R:[cv.width,cv.height],T:t,B:Math.min(eB,1.2),M:Math.min(eM,1.2),H:Math.min(eH,1.2),BT:beat,BC:live?beats:Math.floor(now/600),SC:S.scene,SH:S.shape,OUT:S.out,HUE:hue%1,TR:fxNow.tr,GW:fxNow.gw,MI:curMi,MP:prevMi,XF:xf,PA:p.a,PB:p.b,PC:p.c,PD:p.d,RG:[rdW||1,rdH||1],FK:rdFK,SE:[0,0,0],D1:[0,0,9,0],D2:[0,0,9,0],D3:[0,0,9,0]};
+    const use=(k,fb)=>{const g=P[k];gl.useProgram(g.pr);gl.bindFramebuffer(gl.FRAMEBUFFER,fb);for(const n of UN){const l=g.u[n];if(!l)continue;const v=vals[n];if(n==='R'||(Array.isArray(v)&&v.length===2))gl.uniform2f(l,v[0],v[1]);else if(Array.isArray(v)&&v.length===4)gl.uniform4fv(l,v);else if(Array.isArray(v))gl.uniform3fv(l,v);else gl.uniform1f(l,v)}};
     const bind=(u,t)=>{gl.activeTexture(gl.TEXTURE0+u);gl.bindTexture(gl.TEXTURE_2D,t)};
     const cur=FB[1+ping],prev=FB[2-ping];
     const need=n=>curSc===n||(xf<1&&prevSc===n);
@@ -1262,9 +1325,17 @@ const frame=now=>{
       for(let i=0;i<it;i++){vals.SE=fresh?[0,0,-1]:(i===0?rdSeed:[0,0,0]);use(4,RDB[1-rp].f);bind(0,RDB[rp].t);gl.drawArrays(gl.TRIANGLES,0,3);rp^=1}
       rdSeed=[0,0,0];gl.viewport(0,0,cv.width,cv.height);
     }
-    vals.SC=curSc;use(0,FB[0].f);bind(0,tex);bind(1,FB[4+wp].t);bind(2,RDB?RDB[rp].t:null);gl.drawArrays(gl.TRIANGLES,0,3);
+    if(need(16)){
+      if(!oilReady){gl.clearColor(0,0,0,0);for(const o of [FB[6],FB[7]]){gl.bindFramebuffer(gl.FRAMEBUFFER,o.f);gl.clear(gl.COLOR_BUFFER_BIT)}gl.clearColor(0,0,0,1);oilReady=true}
+      const ts=now/1000,ar=cv.width/cv.height,rnd=()=>[(Math.random()-.5)*.8*Math.min(ar,1.6),(Math.random()-.5)*.7];
+      if((live&&beats!==oilBeat)||(!live&&now-oilT>1400)){oilBeat=beats;oilT=now;oilD[1]=oilD[0];oilD[0]=[...rnd(),ts,Math.random()]}
+      if(live&&Math.random()<eH*.05&&ts-oilD[2][2]>.25)oilD[2]=[...rnd(),ts,.03+.03*Math.random()];
+      vals.D1=[oilD[0][0],oilD[0][1],ts-oilD[0][2],oilD[0][3]];vals.D2=[oilD[1][0],oilD[1][1],ts-oilD[1][2],oilD[1][3]];vals.D3=[oilD[2][0],oilD[2][1],ts-oilD[2][2],oilD[2][3]];
+      use(5,FB[7-op].f);bind(0,FB[6+op].t);gl.drawArrays(gl.TRIANGLES,0,3);op^=1;
+    }
+    vals.SC=curSc;use(0,FB[0].f);bind(0,tex);bind(1,FB[4+wp].t);bind(2,RDB?RDB[rp].t:null);bind(3,FB[6+op].t);gl.drawArrays(gl.TRIANGLES,0,3);
     if(xf<1){vals.SC=prevSc;use(0,FB[3].f);gl.drawArrays(gl.TRIANGLES,0,3)}
-    bind(1,null);bind(2,null);
+    bind(1,null);bind(2,null);bind(3,null);
     use(1,cur.f);bind(0,FB[0].t);bind(1,prev.t);bind(2,FB[3].t);gl.drawArrays(gl.TRIANGLES,0,3);
     use(2,null);bind(0,cur.t);gl.drawArrays(gl.TRIANGLES,0,3);
     ping^=1;

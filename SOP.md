@@ -49,10 +49,12 @@ reaches it within 1–2 minutes, including on the streamer's machine.
      it for dark neon scenes.
    - **Speed:** 0.8–0.9 for dense or detailed scenes; 1.1–1.15 for travel scenes.
    Add a row to the effects table below.
-   **Scenes that remember earlier frames** (Warp, Alive) don't draw from scratch.
+   **Scenes that remember earlier frames** (Warp, Alive, Oil) don't draw from scratch.
    Warp ping-pongs between `FB[4]` and `FB[5]` (shader `fs4`). Alive runs
    `fs5` several times per frame on its own grid, `RDB`, which packs each value
-   into two 8-bit channels so it works without float textures. Both only run
+   into two 8-bit channels so it works without float textures. Oil ping-pongs
+   between `FB[6]` and `FB[7]` (shader `fs6`; colour in RGB, oil amount in alpha)
+   and clears both buffers when it starts or the size changes. All three only run
    while the scene is on screen or fading out (`need(n)` in the frame loop).
    A new scene of this kind needs its own buffer and a `need()` block.
 4. **Test** (Playwright with Chromium; swiftshader is fine):
@@ -84,6 +86,7 @@ reaches it within 1–2 minutes, including on the streamer's machine.
 | 13 | Warp | Mirror | Symmetric smoke looks designed and psychedelic, with no seam (like MilkDrop's symmetric presets) |
 | 14 | Hyperbolic | Off | Mirroring cuts a seam through the moving tiling |
 | 15 | Alive | Off | Free growth is the point; mirroring adds a center line in 9:16 |
+| 16 | Oil | Mirror | Turns the oil into a symmetric Rorschach-style light show and fills the frame more evenly than Off |
 
 All rows were checked against `tools/mirror-sheet.js` sheets on 2026-12-12.
 Re-run the sheet whenever you change a scene.
@@ -111,3 +114,4 @@ Values ease in during the transition.
 | 13 | Warp | .1 | .35 | 1 | Has its own feedback; extra trails and glow saturate it to white |
 | 14 | Hyperbolic | .2 | .45 | 1 | Thin neon edges; more glow washes out the center |
 | 15 | Alive | .15 | .45 | 1 | Speed sets simulation steps per frame; low glow keeps the cells defined |
+| 16 | Oil | .1 | .45 | 1 | The oil already persists in its own buffer; trails would smear the sharp oil edges |
