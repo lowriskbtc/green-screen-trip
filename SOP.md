@@ -14,7 +14,8 @@ reaches it within 1–2 minutes, including on the streamer's machine.
   and no fast on/off flicker. Beat flashes go through the flash guard in the
   frame loop (`BT` re-fires at most every 500 ms, so 2 a second at most, and ramps up over ~50 ms);
   use `BT` for flashes, never your own instant jumps. Big whole-screen flashes
-  (like Storm's lightning, `LS`) need their own slower limit. Check with
+  (like Storm's lightning, `LS`, at most every 1.6 s, or Stage's pyro, `PY`, every
+  4th beat and at most every 1.8 s) need their own slower limit. Check with
   `node tools/flash-check.js index.html <sceneIndex>`: `maxPerSec` must be 3 or less.
 
 ## Adding a new scene (checklist)
@@ -108,6 +109,7 @@ reaches it within 1–2 minutes, including on the streamer's machine.
 | 16 | Oil | Mirror | Turns the oil into a symmetric Rorschach-style light show and fills the frame more evenly than Off |
 | 17 | Fire | Off | Fire rises from the bottom and has a direction; Mirror doubles the plumes with a seam, Quad puts flames upside down |
 | 18 | Storm | Off | A landscape with a ground and a single bolt; Mirror doubles the bolt, Quad puts the hills in the sky |
+| 19 | Stage | Off | A stage and a crowd with a floor; any mirror puts people in the sky or splits the stage |
 
 All rows were checked against `tools/mirror-sheet.js` sheets on 2026-12-12.
 Re-run the sheet whenever you change a scene.
@@ -138,3 +140,4 @@ Values ease in during the transition.
 | 16 | Oil | .1 | .45 | 1 | The oil already persists in its own buffer; trails would smear the sharp oil edges |
 | 17 | Fire | .1 | .6 | 1 | The simulation already carries the motion; extra glow gives the flames their bloom without washing them out |
 | 18 | Storm | .2 | .7 | 1 | Glow makes the bolts and lit clouds bloom; light trails let each flash linger like an afterimage |
+| 19 | Stage | .12 | .75 | 1 | Glow makes the lasers and blinders bloom in the haze; a little trail smooths the sweeping beams without smearing the crowd |

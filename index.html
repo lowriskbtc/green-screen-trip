@@ -125,7 +125,7 @@ body.dragging #drop{display:grid}
   <div class="seg" id="rotList" style="--n:4"></div>
   <div class="arow"><label class="chk"><input id="autoPal" type="checkbox"> Switch colours every</label><select id="autoPalN" class="mini" aria-label="Beats between colour changes"></select><span>beats</span></div>
   <div class="row" style="margin-top:12px"><button id="fsBtn">Fullscreen</button></div>
-  <p class="help"><kbd>1</kbd>–<kbd>9</kbd>, <kbd>0</kbd>, <kbd>-</kbd>, <kbd>=</kbd>, <kbd>R</kbd>, <kbd>W</kbd>, <kbd>Y</kbd>, <kbd>A</kbd>, <kbd>L</kbd>, <kbd>I</kbd>, <kbd>T</kbd> scenes · <kbd>M</kbd> mirror · <kbd>V</kbd> canvas · <kbd>C</kbd> colours · <kbd>O</kbd> output · <kbd>H</kbd> hide · <kbd>F</kbd> fullscreen · <kbd>Space</kbd> play/pause. Controls fade while music plays; move the mouse to bring them back. For a live stream: press Live input and pick his audio interface, go fullscreen, then in OBS add a Window Capture of this browser with a Chroma Key filter (green or blue), layered above the camera. Full picture mode goes below the camera instead.</p>
+  <p class="help"><kbd>1</kbd>–<kbd>9</kbd>, <kbd>0</kbd>, <kbd>-</kbd>, <kbd>=</kbd>, <kbd>R</kbd>, <kbd>W</kbd>, <kbd>Y</kbd>, <kbd>A</kbd>, <kbd>L</kbd>, <kbd>I</kbd>, <kbd>T</kbd>, <kbd>S</kbd> scenes · <kbd>M</kbd> mirror · <kbd>V</kbd> canvas · <kbd>C</kbd> colours · <kbd>O</kbd> output · <kbd>H</kbd> hide · <kbd>F</kbd> fullscreen · <kbd>Space</kbd> play/pause. Controls fade while music plays; move the mouse to bring them back. For a live stream: press Live input and pick his audio interface, go fullscreen, then in OBS add a Window Capture of this browser with a Chroma Key filter (green or blue), layered above the camera. Full picture mode goes below the camera instead.</p>
 </aside>
 <div id="toast" role="status"></div>
 <div id="drop">Drop a song to play it</div>
@@ -876,6 +876,103 @@ vec3 stormS(vec2 p){
   }
   return c;
 }
+/* ---- Stage ---- */
+uniform vec3 PY;
+float beam(vec2 p,vec2 o,float a,float w0){
+  vec2 d=vec2(sin(a),cos(a)),v=p-o;float t=dot(v,d);
+  if(t<0.)return 0.;
+  float dd=length(v-d*t),w=w0+t*.0035;
+  return (exp(-dd*dd/(w*w))*.8+exp(-dd/(w*5.))*.1)*exp(-t*.45);
+}
+vec3 lzCol(float k){vec3 c=pal(k);c=max(c-min(min(c.r,c.g),c.b)*.6,0.);return mix(vec3(.95,.97,1.),normalize(c+.02)*1.3,.5);}
+vec3 pyro(vec2 p,float x0,float base,float e,float sd,float ws){
+  if(e<.01)return vec3(0.);
+  float hgt=.42*sqrt(e)*(.75+.5*h(vec2(sd,x0)));
+  vec2 q=(p-vec2(x0,base))/vec2(ws,1.);
+  if(q.y<-.02||q.y>hgt*1.25)return vec3(0.);
+  float u=q.y/max(hgt,.01);
+  float wob=(fbm(vec2(q.x*9.,q.y*5.-T*5.)+sd)-.5)*.06*u;
+  float w=(.022+.05*u)*(1.-smoothstep(.7,1.15,u))*(.6+.6*e);
+  float fl=smoothstep(w,w*.15,abs(q.x+wob))*(1.-smoothstep(.85,1.2,u+.25*(fbm(vec2(q.x*14.,q.y*9.-T*6.))-.5)));
+  float t=fl*(1.15-u*.75)*e;
+  return vec3(1.,.42,.1)*smoothstep(0.,.35,t)*1.5+vec3(.3,.45,.25)*smoothstep(.3,.75,t)+vec3(0.,.15,.4)*smoothstep(.65,1.,t);
+}
+float crowd(vec2 p,float row,float base,float sc,float arms){
+  float m=0.;
+  vec2 g=vec2(p.x*sc+row*13.1,(p.y-base)*sc);
+  float id=floor(g.x);
+  for(int k=-1;k<=1;k++){
+    float i=id+float(k),r=h(vec2(i,row));
+    float cx=i+.5+(r-.5)*.5,hy=.55+.35*h(vec2(i,row+3.))+.12*sin(T*2.4+i*1.7)*BT;
+    vec2 hp=vec2(cx,hy+.2);
+    m=max(m,smoothstep(.36,.3,length((g-hp)*vec2(1.,.85))));
+    m=max(m,smoothstep(.05,0.,max(abs(g.x-cx)-.6-.18*clamp(hy-.1-g.y,0.,1.),g.y-hy)));
+    if(h(vec2(i,row+7.))<arms){
+      float sg=h(vec2(i,row+9.))<.5?-1.:1.,sw=sin(T*2.+i*2.3)*.35+BT*.25;
+      vec2 sh=vec2(cx+sg*.42,hy-.1),hd=sh+vec2(sg*(.25+.2*sw),1.25+.25*h(vec2(i,row+11.)));
+      vec2 pa=g-sh,ba=hd-sh;float dl=length(pa-ba*clamp(dot(pa,ba)/dot(ba,ba),0.,1.));
+      m=max(m,smoothstep(.13,.07,dl));
+      m=max(m,smoothstep(.2,.13,length(g-hd)));
+    }
+  }
+  return m;
+}
+vec3 stageS(vec2 p){
+  float asp=R.x/R.y,pt=smoothstep(1.1,.6,asp),W=min(asp,1.9)*.5;
+  float haze=fbm(p*2.6+vec2(T*.05,-T*.03))*.75+fbm(p*6.+vec2(-T*.08,T*.02))*.25;
+  /* venue: dark room, haze lit from the stage, a truss with lamps along the top */
+  vec3 c=vec3(.01,.008,.015)+vec3(.05,.03,.05)*haze*smoothstep(.5,-.3,p.y);
+  float stY=-.12+.05*pt;
+  /* warm stage wash glowing in the haze: this is what the crowd is silhouetted against */
+  vec3 wash=mix(vec3(1.,.55,.28),pal(.1+HUE),.35);
+  c+=wash*(.05+.3*exp(-abs(p.y-stY-.04)*7.)*(.45+.75*haze))*(.75+.45*B)*smoothstep(-.5,stY,p.y);
+  /* the stage itself: a glowing deck and a row of warm blinders aimed at the crowd */
+  float deck=smoothstep(stY-.02,stY+.005,p.y)*smoothstep(stY+.09,stY+.03,p.y);
+  c+=wash*deck*(.35+.25*haze)*(.8+.5*B);
+  for(int i=0;i<9;i++){float x=(float(i)/8.-.5)*2.*W*.95;vec2 d=(p-vec2(x,stY+.03))*vec2(1.,1.6);float r2=dot(d,d);
+    c+=mix(vec3(1.,.8,.55),wash,.3)*(exp(-r2*2500.)*1.2+exp(-sqrt(r2)*16.)*.1)*(.45+.55*B+.4*BT);}
+  /* moving-head spotlights: wide soft cones from the truss, swaying slowly */
+  for(int i=0;i<5;i++){float fi=float(i),x=(fi/4.-.5)*2.*W*.8;vec2 o=vec2(x,.42);
+    float a=3.14159+sin(T*.25+fi*1.9)*.45+(fi-2.)*.12;vec2 d=vec2(sin(a),cos(a)),v=p-o;float t=dot(v,d);
+    if(t>0.){float dd=length(v-d*t),w=.012+t*.11;c+=pal(fi*.17+.3)*exp(-dd*dd/(w*w))*exp(-t*.9)*(.07+.1*M)*(.4+.9*haze);}}
+  float tr=step(.4,p.y)*step(p.y,.445);
+  c=mix(c,vec3(.012),tr*.8);
+  for(int i=0;i<7;i++){float x=(float(i)/6.-.5)*2.*W*.9;float d=length(p-vec2(x,.415));c+=pal(float(i)*.13+.5)*exp(-d*d*1800.)*(.4+M*.8)+pal(float(i)*.13+.5)*exp(-d*28.)*.05;}
+  /* lasers: four rigs; the look changes every 8 beats, and the fans sweep with the music */
+  float md=mod(floor(BC/8.),4.),ph=fract(BC/8.);
+  float sw=T*.35+M*.6;
+  vec3 lz=vec3(0.);
+  for(int e=0;e<4;e++){
+    float fe=float(e),ex=(fe/3.-.5)*2.*W*.75;
+    bool top=(md>.5&&md<1.5)||(md>2.5&&mod(fe,2.)<.5);
+    vec2 o=top?vec2(ex*.8,.43):vec2(ex,stY+.01);
+    float base=top?3.14159:0.;
+    float spread=(top?1.5:1.25)+.25*sin(sw*.7+fe);
+    float center=base+sin(sw+fe*1.7)*(md>1.5&&md<2.5?.9:.35)*(top?-1.:1.)-ex*(top?-.6:.5);
+    vec3 col=lzCol(fe*.11+floor(BC/8.)*.23+.05);
+    float acc=0.;
+    for(int i=0;i<19;i++){float fi=float(i)/18.-.5;acc+=beam(p,o,center+fi*spread+.012*sin(fi*40.+fe),.0019+.001*pt);}
+    lz+=col*acc*(.2+1.25*haze*haze);
+  }
+  float lzOn=.7+.45*B+.25*BT;
+  c+=lz*lzOn*smoothstep(0.,.08,ph)*.85+lz*.15;
+  /* pyro jets on the big beats, lighting up the haze and the crowd */
+  float py=PY.x;
+  for(int i=0;i<6;i++){float x=(float(i)/5.-.5)*2.*W*.85;if(abs(float(i)-2.5)<1.&&PY.z<.5)continue;c+=pyro(p,x,stY,py,PY.y+float(i),mix(1.,.45,pt));}
+  vec3 glowPy=vec3(1.,.45,.12)*py*.35*exp(-abs(p.y-stY-.1)*3.);
+  c+=glowPy*(.4+.6*haze);
+  /* crowd: three rows of silhouettes, hands up, rim-lit by the show */
+  float cb=-.5;
+  vec3 rim=lz*.1+wash*.05+vec3(1.,.5,.2)*py*.3;
+  /* five rows, back to front: the back rows sit in lit haze (lighter), the front rows are near-black */
+  vec3 air=wash*(.03+.06*haze);
+  for(int k=0;k<5;k++){float fk=float(k)/4.;
+    float base=k==4?cb-.03:stY-.04-.23*fk*fk-.05*fk,sc=48.-34.*sqrt(fk);
+    float m=crowd(p,float(k)+1.,base,sc,.28+.2*fk);
+    vec3 sh=mix(vec3(.035,.026,.028)+air*1.3+c*.15,vec3(.004),pow(fk,.6))+rim*mix(.5,.1,fk);
+    c=mix(c,sh,m);}
+  return c;
+}
 uniform sampler2D FR;
 vec3 fireC(float t){return vec3(1.,.2,.03)*smoothstep(.02,.4,t)*1.2+vec3(.15,.38,.04)*smoothstep(.35,.75,t)+vec3(0.,.3,.18)*smoothstep(.62,.92,t)+vec3(0.,.12,.45)*smoothstep(.85,1.,t);}
 vec3 fireS(vec2 p){
@@ -923,7 +1020,7 @@ vec3 oilS(vec2 p){
 }
 void main(){
   vec2 p=(gl_FragCoord.xy-.5*R)/R.y;
-  vec3 c=SC<.5?kal(p):SC<1.5?tun(p):SC<2.5?spi(p):SC<3.5?melt(p):SC<4.5?fra(p):SC<5.5?cor(p):SC<6.5?por(p):SC<7.5?chip(p):SC<8.5?tor(p):SC<9.5?gal(p):SC<10.5?road(p):SC<11.5?stl(p):SC<12.5?rainS(p):SC<13.5?wrpS():SC<14.5?hypS(p):SC<15.5?rdS(p):SC<16.5?oilS(p):SC<17.5?fireS(p):stormS(p);
+  vec3 c=SC<.5?kal(p):SC<1.5?tun(p):SC<2.5?spi(p):SC<3.5?melt(p):SC<4.5?fra(p):SC<5.5?cor(p):SC<6.5?por(p):SC<7.5?chip(p):SC<8.5?tor(p):SC<9.5?gal(p):SC<10.5?road(p):SC<11.5?stl(p):SC<12.5?rainS(p):SC<13.5?wrpS():SC<14.5?hypS(p):SC<15.5?rdS(p):SC<16.5?oilS(p):SC<17.5?fireS(p):SC<18.5?stormS(p):stageS(p);
   if(abs(SC-13.)>.5)c=1.-exp(-max(c,0.)*1.35);
   gl_FragColor=vec4(c,1.);
 }
@@ -1169,14 +1266,14 @@ void main(){
 <script>
 {
 const $=id=>document.getElementById(id);
-const SCENES=['Mandala','Tunnel','Spiral','Melt','Fractal','Coral','Portal','Circuit','Torus','Galaxy','Rainbow Highway','Stealie','Rain','Warp','Hyperbolic','Alive','Oil','Fire','Storm'];
+const SCENES=['Mandala','Tunnel','Spiral','Melt','Fractal','Coral','Portal','Circuit','Torus','Galaxy','Rainbow Highway','Stealie','Rain','Warp','Hyperbolic','Alive','Oil','Fire','Storm','Stage'];
 const ASPECTS=['Fill window','16:9','9:16'];
 const MIRRORS=['Off','Mirror','Quad'];
 /* best mirror per scene: Mandala Off, Tunnel Quad, Spiral Off, Melt Mirror, Fractal Mirror, Coral Mirror, Portal Off, Circuit Off, Torus Quad */
-const BEST_MIR=[0,2,0,1,1,1,0,0,2,0,0,0,0,1,0,0,1,0,0];
+const BEST_MIR=[0,2,0,1,1,1,0,0,2,0,0,0,0,1,0,0,1,0,0,0];
 const mir=()=>S.mirAuto?BEST_MIR[S.scene]:S.mirror;
 /* best [trails, glow, speed] per scene; see SOP.md for the reasoning */
-const BEST_FX=[[.35,.6,.9],[.55,.55,1.1],[.5,.6,1],[.65,.5,.8],[.45,.75,1],[.25,.35,.8],[.6,.8,1],[.2,.65,.9],[.4,.55,.9],[.55,.65,1.1],[.25,.75,1.15],[.2,.55,.9],[.35,.85,1],[.1,.35,1],[.2,.45,1],[.15,.45,1],[.1,.45,1],[.1,.6,1],[.2,.7,1]];
+const BEST_FX=[[.35,.6,.9],[.55,.55,1.1],[.5,.6,1],[.65,.5,.8],[.45,.75,1],[.25,.35,.8],[.6,.8,1],[.2,.65,.9],[.4,.55,.9],[.55,.65,1.1],[.25,.75,1.15],[.2,.55,.9],[.35,.85,1],[.1,.35,1],[.2,.45,1],[.15,.45,1],[.1,.45,1],[.1,.6,1],[.2,.7,1],[.12,.75,1]];
 const fxFor=i=>{const m=S.fxMan&&S.fxMan[i];return !S.fxAuto&&m?m:BEST_FX[i]};
 let fxScene=-1;
 const applyFx=()=>{const f=fxFor(S.scene);S.trails=f[0];S.glow=f[1];S.speed=f[2];fxScene=S.scene};
@@ -1203,7 +1300,7 @@ const cv=$('c');const gl=cv.getContext('webgl',{antialias:false,alpha:false});
 if(!gl){status('This browser has WebGL turned off, so the visuals cannot draw. Try Chrome or Firefox.');}
 let P=[],tex,spec=new Uint8Array(512),FB=[],RDB=null,OGS={o:null,k:'',p:0},FGS={o:null,k:'',p:0},rdW=0,rdH=0,rp=0,wp=0;
 const wbuf=new Uint8Array(2048);spec.fill(128,256);
-const UN='R T B M H BT BC SC SH OUT HUE TR GW MI MP XF PA PB PC PD RG FK SE D1 D2 D3 GD DT MD F1 F2 FS BU LS'.split(' ');
+const UN='R T B M H BT BC SC SH OUT HUE TR GW MI MP XF PA PB PC PD RG FK SE D1 D2 D3 GD DT MD F1 F2 FS BU LS PY'.split(' ');
 if(gl){
   const sh=(t,src)=>{const s=gl.createShader(t);gl.shaderSource(s,src);gl.compileShader(s);if(!gl.getShaderParameter(s,gl.COMPILE_STATUS))console.error(gl.getShaderInfoLog(s));return s};
   const mk=(id,samplers)=>{
@@ -1432,6 +1529,7 @@ addEventListener('keydown',e=>{
   else if(k==='l'){S.scene=16;sync()}
   else if(k==='i'){S.scene=17;sync()}
   else if(k==='t'){S.scene=18;sync()}
+  else if(k==='s'){S.scene=19;sync()}
   else if(k==='v'){S.aspect=(S.aspect+1)%3;sync();resize()}
   else if(k==='m'){S.mirror=(mir()+1)%3;S.mirAuto=false;sync()}
   else if(k==='c'){S.pal=(S.pal+1)%PALS.length;sync()}
@@ -1445,7 +1543,7 @@ addEventListener('keydown',e=>{
 let rdBeat=0,rdT=0,rdSeed=[0,0,0],rdFK=[.0545,.062];
 const RD_FK=[[.0545,.062],[.0367,.0649],[.029,.057],[.035,.065],[.039,.058],[.026,.051]];
 let oilD=[[0,0,-9,0],[0,0,-9,0],[0,0,-9,.02]],oilBeat=0,oilT=0,op=0,fp=0,fireB=0,fireT=0,fireD=[0,0,-9,.1],fireF=[.5,.2,0,1],fireFt=-9,fireFs=0,gustA=0,oilN=0,oilF=[.5,.5,1,0],oilFt=-9,oilFs=0,ogP=0;
-let lastFlash=-1e9,flashUp=false,lgT=-1e9,lgBeat=0,lgN=0,lgEnv=0,fxNow=null,curSc=S.scene,curMi=mir(),prevSc=curSc,prevMi=curMi,xf=1,palNow=null,ft=1/60,lastAdj=0,ping=0,t=0,last=performance.now(),eB=0,eM=0,eH=0,bAvg=.2,beat=0,lastBeat=0,beats=0,hue=0,hueT=0;
+let pyT=-1e9,pyBeat=0,pyN=0,pyEnv=0,lastFlash=-1e9,flashUp=false,lgT=-1e9,lgBeat=0,lgN=0,lgEnv=0,fxNow=null,curSc=S.scene,curMi=mir(),prevSc=curSc,prevMi=curMi,xf=1,palNow=null,ft=1/60,lastAdj=0,ping=0,t=0,last=performance.now(),eB=0,eM=0,eH=0,bAvg=.2,beat=0,lastBeat=0,beats=0,hue=0,hueT=0;
 const band=(a,b)=>{let s=0;for(let i=a;i<b;i++)s+=fbuf[i];return s/(b-a)/255};
 const env=(e,v)=>v>e?e+(v-e)*.6:e+(v-e)*.12;
 const frame=now=>{
@@ -1498,6 +1596,9 @@ const frame=now=>{
   /* Storm lightning: one smooth strike at most every 1.6 s, no on/off flicker */
   if(live?(beats!==lgBeat&&now-lgT>1600):now-lgT>2600){lgBeat=beats;lgT=now;lgN++}
   {const a=(now-lgT)/1000;lgEnv=a<.07?a/.07:Math.exp(-(a-.07)*4.2)}
+  /* Stage pyro: on every 4th beat, at most every 1.8 s; a quick burst that dies away */
+  if(live?(beats!==pyBeat&&beats%4===0&&now-pyT>1800):now-pyT>3200){pyBeat=beats;pyT=now;pyN++}
+  {const a=(now-pyT)/1000;pyEnv=a<.09?a/.09:Math.max(0,1-(a-.09)/.9)**1.6}
   hue+=(hueT-hue)*Math.min(1,dt*4);
   if(!fxNow)fxNow={tr:S.trails,gw:S.glow,sp:S.speed};
   {const fk=S.xdur>0?1-Math.exp(-dt*3/Math.max(S.xdur*.5,.25)):1;fxNow.tr+=(S.trails-fxNow.tr)*fk;fxNow.gw+=(S.glow-fxNow.gw)*fk;fxNow.sp+=(S.speed-fxNow.sp)*fk}
@@ -1511,7 +1612,7 @@ const frame=now=>{
     if(!palNow)palNow={a:[...tp.a],b:[...tp.b],c:[...tp.c],d:[...tp.d]};
     const pk=1-Math.exp(-dt*3.5);
     for(const key of'abcd')for(let i=0;i<3;i++)palNow[key][i]+=(tp[key][i]-palNow[key][i])*pk;
-    const p=palNow,vals={R:[cv.width,cv.height],T:t,B:Math.min(eB,1.2),M:Math.min(eM,1.2),H:Math.min(eH,1.2),BT:beat,BC:live?beats:Math.floor(now/600),SC:S.scene,SH:S.shape,OUT:S.out,HUE:hue%1,TR:fxNow.tr,GW:fxNow.gw,MI:curMi,MP:prevMi,XF:xf,PA:p.a,PB:p.b,PC:p.c,PD:p.d,RG:[rdW||1,rdH||1],FK:rdFK,SE:[0,0,0],D1:[0,0,9,0],D2:[0,0,9,0],D3:[0,0,9,0],GD:[1,1],DT:.016,MD:0,F1:[0,0,0,0],F2:[0,0,0,0],FS:[0,0,0,0],BU:0,LS:[lgEnv,lgN]};
+    const p=palNow,vals={R:[cv.width,cv.height],T:t,B:Math.min(eB,1.2),M:Math.min(eM,1.2),H:Math.min(eH,1.2),BT:beat,BC:live?beats:Math.floor(now/600),SC:S.scene,SH:S.shape,OUT:S.out,HUE:hue%1,TR:fxNow.tr,GW:fxNow.gw,MI:curMi,MP:prevMi,XF:xf,PA:p.a,PB:p.b,PC:p.c,PD:p.d,RG:[rdW||1,rdH||1],FK:rdFK,SE:[0,0,0],D1:[0,0,9,0],D2:[0,0,9,0],D3:[0,0,9,0],GD:[1,1],DT:.016,MD:0,F1:[0,0,0,0],F2:[0,0,0,0],FS:[0,0,0,0],BU:0,LS:[lgEnv,lgN],PY:[pyEnv,pyN,pyN%2]};
     const use=(k,fb)=>{const g=P[k];gl.useProgram(g.pr);gl.bindFramebuffer(gl.FRAMEBUFFER,fb);for(const n of UN){const l=g.u[n];if(!l)continue;const v=vals[n];if(n==='R'||(Array.isArray(v)&&v.length===2))gl.uniform2f(l,v[0],v[1]);else if(Array.isArray(v)&&v.length===4)gl.uniform4fv(l,v);else if(Array.isArray(v))gl.uniform3fv(l,v);else gl.uniform1f(l,v)}};
     const bind=(u,t)=>{gl.activeTexture(gl.TEXTURE0+u);gl.bindTexture(gl.TEXTURE_2D,t)};
     const cur=FB[1+ping],prev=FB[2-ping];
