@@ -110,6 +110,7 @@ reaches it within 1–2 minutes, including on the streamer's machine.
 | 17 | Fire | Off | Fire rises from the bottom and has a direction; Mirror doubles the plumes with a seam, Quad puts flames upside down |
 | 18 | Storm | Off | A landscape with a ground and a single bolt; Mirror doubles the bolt, Quad puts the hills in the sky |
 | 19 | Stage | Off | A stage and a crowd with a floor; any mirror puts people in the sky or splits the stage |
+| 20 | Logo | Off | Text: any mirror flips or doubles the letters |
 
 All rows were checked against `tools/mirror-sheet.js` sheets on 2026-12-12.
 Re-run the sheet whenever you change a scene.
@@ -141,3 +142,15 @@ Values ease in during the transition.
 | 17 | Fire | .1 | .6 | 1 | The simulation already carries the motion; extra glow gives the flames their bloom without washing them out |
 | 18 | Storm | .2 | .7 | 1 | Glow makes the bolts and lit clouds bloom; light trails let each flash linger like an afterimage |
 | 19 | Stage | .12 | .75 | 1 | Glow makes the lasers and blinders bloom in the haze; a little trail smooths the sweeping beams without smearing the crowd |
+| 20 | Logo | .08 | .35 | 1 | Low glow keeps the chrome crisp and high-contrast; almost no trail so the letters stay sharp when they pump |
+
+## Embedded images (Logo scene and like/subscribe pop-ups)
+The app stays one file, so its two images are embedded as data URIs in `index.html`
+(a separate file would not load as a WebGL texture when the page is opened from disk).
+- `LOGO_PNG`: the Logo scene's letters, cut out of the supplied picture. RGB channels are
+  data, not colour: R = chrome shading, G = letter mask, B = bevel depth.
+- `CTA_WEBP`: the three pop-up graphics side by side (448 px tiles with transparency), in the
+  order Hit That Sub, Double Tap, Sub Life. To change one, cut it out of its black
+  background, keep the same tile order and size, and re-encode the strip as WebP
+  (about 165 KB). The pop-up timing and placement live in `ctaVals()` and the frame loop.
+
