@@ -9,7 +9,7 @@ Nothing here goes live. OBS only sends to YouTube when you click **Start Streami
 
 ## 2. Check that the visuals move
 - Click **Demo beat**. You should hear a beat and see the visuals pulse with it.
-- Try scenes **1–9**, **0**, **-**, **=**, **R**, **W**, **Y**, **A**, **L**, **I**, **T** and **S** (Fractal is 5, Coral is 6, Portal is 7, Circuit is 8, Torus is 9, Galaxy is 0, Rainbow Highway is -, Stealie is =, Rain is R, Warp is W, Hyperbolic is Y, Alive is A, Oil is L, Fire is I, Storm is T, Stage is S), press **M** to change the mirror (this turns off **Auto: best mirror for each scene**; tick it again to go back), press **C** to change the colours, and press **O** to switch between Full picture, Green screen and Blue screen.
+- Try scenes **1–9**, **0**, **-**, **=**, **R**, **W**, **Y**, **A**, **L**, **I**, **T**, **S** and **N** (Fractal is 5, Coral is 6, Portal is 7, Circuit is 8, Torus is 9, Galaxy is 0, Rainbow Highway is -, Stealie is =, Rain is R, Warp is W, Hyperbolic is Y, Alive is A, Oil is L, Fire is I, Storm is T, Stage is S, Logo is N), press **M** to change the mirror (this turns off **Auto: best mirror for each scene**; tick it again to go back), press **C** to change the colours, and press **O** to switch between Full picture, Green screen and Blue screen.
 - Click **Demo beat** again to stop it.
 
 ## 3. Connect your audio interface
@@ -97,7 +97,7 @@ If there's a green screen behind you, the visuals can replace it. You, your keyb
 ## Keys
 | Key | Action |
 | --- | --- |
-| 1–9, 0, -, =, R, W, Y, A, L, I, T, S | Switch scene (0 Galaxy, - Rainbow Highway, = Stealie, R Rain, W Warp, Y Hyperbolic, A Alive, L Oil, I Fire, T Storm, S Stage) |
+| 1–9, 0, -, =, R, W, Y, A, L, I, T, S, N | Switch scene (0 Galaxy, - Rainbow Highway, = Stealie, R Rain, W Warp, Y Hyperbolic, A Alive, L Oil, I Fire, T Storm, S Stage, N Logo) |
 | V | Canvas: fill, 16:9, 9:16 |
 | M | Mirror: off, mirror, quad (turns Auto off) |
 | C | Next colour set |
