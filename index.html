@@ -70,6 +70,16 @@ audio{width:100%;height:36px;margin-top:8px}
 kbd{font:600 12px Manrope,sans-serif;border:1px solid var(--line);border-radius:5px;padding:0 5px}
 #toast{position:fixed;left:50%;top:18px;transform:translateX(-50%);background:var(--deck);border:1px solid var(--line);border-radius:12px;padding:10px 16px;font-size:14px;max-width:min(520px,calc(100% - 32px));opacity:0;transition:opacity .3s;pointer-events:none;z-index:3}
 #toast.show{opacity:1}
+#micDlg{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.55);z-index:5;padding:20px}
+#micDlg[hidden]{display:none}
+#micDlg .box{background:#1b0f2a;border:1px solid var(--line);border-radius:16px;padding:20px;max-width:420px;width:100%;color:var(--ink);box-shadow:0 10px 40px rgba(0,0,0,.5)}
+#micDlg h2{font-size:18px;margin:0 0 10px}
+#micDlg p{font-size:14px;line-height:1.5;color:var(--dim);margin:0 0 10px}
+#micDlg ol{font-size:14px;line-height:1.5;color:var(--dim);margin:0 0 14px;padding-left:20px}
+#micDlg .row{display:flex;gap:8px;flex-wrap:wrap;margin-top:6px}
+#micDlg .btnlink{font:600 14px Manrope,system-ui,sans-serif;border:1px solid;border-radius:10px;min-height:40px;padding:8px 12px;display:inline-flex;align-items:center;text-decoration:none}
+#micDlg .btnlink[hidden]{display:none}
+#micDlg .go{background:var(--acc);color:#1a0b22;border-color:var(--acc)}
 #drop{position:fixed;inset:0;display:none;place-items:center;font:800 34px Syne,sans-serif;background:rgba(23,12,38,.7);z-index:4}
 body.dragging #drop{display:grid}
 @media(max-width:600px){#ui{left:max(12px,env(safe-area-inset-left));right:max(12px,env(safe-area-inset-right));bottom:max(12px,env(safe-area-inset-bottom));width:auto;max-height:52%}h1{font-size:22px}}
@@ -132,9 +142,10 @@ body.dragging #drop{display:grid}
   <div class="arow"><label class="chk"><input id="autoPal" type="checkbox"> Switch colours every</label><select id="autoPalN" class="mini" aria-label="Beats between colour changes"></select><span>beats</span></div>
   <div class="row" style="margin-top:12px"><button id="fsBtn">Fullscreen</button></div>
   <p class="help"><kbd>1</kbd>–<kbd>9</kbd>, <kbd>0</kbd>, <kbd>-</kbd>, <kbd>=</kbd>, <kbd>R</kbd>, <kbd>W</kbd>, <kbd>Y</kbd>, <kbd>A</kbd>, <kbd>L</kbd>, <kbd>I</kbd>, <kbd>T</kbd>, <kbd>S</kbd>, <kbd>N</kbd> scenes · <kbd>U</kbd> like/subscribe pop-up · <kbd>M</kbd> mirror · <kbd>V</kbd> canvas · <kbd>C</kbd> colours · <kbd>O</kbd> output · <kbd>H</kbd> hide · <kbd>F</kbd> fullscreen · <kbd>Space</kbd> play/pause. Controls fade while music plays; move the mouse to bring them back. For a live stream: press Live input and pick his audio interface, go fullscreen, then in OBS add a Window Capture of this browser with a Chroma Key filter (green or blue), layered above the camera. Full picture mode goes below the camera instead.</p>
-  <p class="ver">Version 4.20</p>
+  <p class="ver">Version 4.21</p>
 </aside>
 <div id="toast" role="status"></div>
+<div id="micDlg" role="dialog" aria-modal="true" aria-labelledby="micDlgT" hidden><div class="box"><h2 id="micDlgT"></h2><div id="micDlgB"></div><div class="row"><button id="micDlgGo" class="go"></button><a id="micDlgLink" class="go btnlink" hidden target="_blank" rel="noopener" href="https://lowriskbtc.github.io/green-screen-trip/">Open the live site</a><button id="micDlgX">Close</button></div></div></div>
 <div id="drop">Drop a song to play it</div>
 <script id="fs" type="x-shader/x-fragment">
 #extension GL_OES_standard_derivatives : enable
@@ -1504,10 +1515,21 @@ const useStream=(st,btn,msg)=>{
   stopAll();lv=null;stream=st;streamNode=ac.createMediaStreamSource(st);streamNode.connect(an);setMode('stream',btn,msg);
   st.getAudioTracks()[0].onended=()=>{if(mode==='stream'){stopAll();setMode('idle',null,'Capture ended. Idle drift.')}};
 };
-const openInput=async id=>{
+/* mic help: a box on the page that explains what to do and has a button that asks the browser again */
+const micDlg=(title,html,go,link)=>{
+  $('micDlgT').textContent=title;$('micDlgB').innerHTML=html;
+  $('micDlgGo').hidden=!go;if(go){$('micDlgGo').textContent=go[0];$('micDlgGo').onclick=()=>{$('micDlg').hidden=true;go[1]()}}
+  $('micDlgLink').hidden=!link;$('micDlg').hidden=false;
+};
+$('micDlgX').onclick=()=>{$('micDlg').hidden=true};
+$('micDlg').onclick=e=>{if(e.target===$('micDlg'))$('micDlg').hidden=true};
+const getMic=d=>navigator.mediaDevices.getUserMedia({audio:{deviceId:d?{exact:d}:undefined,echoCancellation:false,noiseSuppression:false,autoGainControl:false}});
+const openInput=async(id,again)=>{
   ensureAC();
   try{
-    const st=await navigator.mediaDevices.getUserMedia({audio:{deviceId:id?{exact:id}:undefined,echoCancellation:false,noiseSuppression:false,autoGainControl:false}});
+    let st;
+    /* a saved input that's no longer there (phones change these ids) falls back to the default one */
+    try{st=await getMic(id)}catch(e){if(id&&e&&(e.name==='OverconstrainedError'||e.name==='NotFoundError')){S.dev='';save();st=await getMic()}else throw e}
     const tr=st.getAudioTracks()[0];
     useStream(st,'micBtn','Live input: '+(tr.label||'microphone'));
     const devs=(await navigator.mediaDevices.enumerateDevices()).filter(d=>d.kind==='audioinput');
@@ -1515,12 +1537,21 @@ const openInput=async id=>{
     sel.innerHTML='';devs.forEach((d,i)=>{const o=document.createElement('option');o.value=d.deviceId;o.textContent=d.label||'Input '+(i+1);o.selected=d.deviceId===cur;sel.appendChild(o)});
     sel.hidden=devs.length<2;
   }catch(e){
-    let m;
+    let m;const nm=e&&e.name,retry=['Try again',()=>openInput(S.dev)];
     if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia)m='This browser can\'t use the mic on this page. Open the https link (github.io) in Safari or Chrome.';
-    else if(window.top!==window)m='The mic is blocked inside this preview. Open the GitHub Pages link (github.io) to use a mic.';
-    else if(e&&e.name==='NotFoundError')m='No microphone was found.';
-    else if(TOUCH)m=/iP(hone|ad|od)/.test(navigator.userAgent)?'Mic permission was refused. Tap aA in the address bar, then Website Settings, set Microphone to Allow and try again. (Or iPhone Settings, Apps, Safari, Microphone.)':'Mic permission was refused. Tap the icon left of the address, then Permissions, allow Microphone and try again.';
-    else m='Live input is blocked. Allow the microphone for this page (icon in the address bar) and try again, or load a song file.';
+    else if(window.top!==window){micDlg('The mic can\'t be used in this preview','<p>This viewer doesn\'t let pages use the microphone. Open the live site in your browser and press '+(TOUCH?'Phone mic':'Live input')+' there.</p>',null,true);return}
+    else if(nm==='NotFoundError')m='No microphone was found.';
+    else if(nm==='NotReadableError'||nm==='AbortError'){micDlg('The mic is busy','<p>Another app is using the microphone (a call, a voice recorder, another browser tab). Close it, then try again.</p>',retry);return}
+    else if(nm==='NotAllowedError'||nm==='SecurityError'){
+      /* if the browser can still ask, the button asks again; if it's set to block, browsers won't ask again, so explain how to unblock */
+      let st='';try{st=(await navigator.permissions.query({name:'microphone'})).state}catch(_){}
+      if(st==='prompt'&&!again){micDlg('Allow the microphone','<p>To react to music playing on or near this '+(TOUCH?'phone':'computer')+', the page needs to listen through the microphone. Tap the button, then choose <b>Allow</b> when your browser asks.</p>',['Allow microphone',()=>openInput(S.dev,true)]);return}
+      const ios=/iP(hone|ad|od)/.test(navigator.userAgent);
+      const steps=ios?'<ol><li>Tap <b>aA</b> in the address bar, then <b>Website Settings</b>.</li><li>Set <b>Microphone</b> to <b>Allow</b>.</li><li>Come back and tap <b>Try again</b>.</li></ol>'
+        :TOUCH?'<ol><li>Tap the icon to the left of the web address (or the browser menu, then <b>Site settings</b>).</li><li>Tap <b>Permissions</b> and set <b>Microphone</b> to <b>Allow</b>.</li><li>Come back and tap <b>Try again</b>.</li></ol><p>Also check the phone allows your browser to use the mic: Settings, Apps, your browser, Permissions, Microphone.</p>'
+        :'<ol><li>Click the icon to the left of the web address.</li><li>Set <b>Microphone</b> to <b>Allow</b>.</li><li>Click <b>Try again</b>.</li></ol>';
+      micDlg('The microphone is blocked','<p>Your browser is set to block the mic for this site, so it won\'t ask again by itself. To turn it back on:</p>'+steps,retry);return}
+    else{micDlg('The mic didn\'t start','<p>The browser couldn\'t open the microphone'+(nm?' ('+String(nm).replace(/[^A-Za-z]/g,'')+')':'')+'. Try again; if it keeps happening, close other apps that use the mic or reload the page. You can also load a song file instead.</p>',retry);return}
     toast(m);
   }
 };
