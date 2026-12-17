@@ -141,8 +141,8 @@ body.dragging #drop{display:grid}
   <div class="seg" id="rotList" style="--n:4"></div>
   <div class="arow"><label class="chk"><input id="autoPal" type="checkbox"> Switch colours every</label><select id="autoPalN" class="mini" aria-label="Beats between colour changes"></select><span>beats</span></div>
   <div class="row" style="margin-top:12px"><button id="fsBtn">Fullscreen</button></div>
-  <p class="help"><kbd>1</kbd>–<kbd>9</kbd>, <kbd>0</kbd>, <kbd>-</kbd>, <kbd>=</kbd>, <kbd>R</kbd>, <kbd>W</kbd>, <kbd>Y</kbd>, <kbd>A</kbd>, <kbd>L</kbd>, <kbd>I</kbd>, <kbd>T</kbd>, <kbd>S</kbd>, <kbd>N</kbd> scenes · <kbd>U</kbd> like/subscribe pop-up · <kbd>M</kbd> mirror · <kbd>V</kbd> canvas · <kbd>C</kbd> colours · <kbd>O</kbd> output · <kbd>H</kbd> hide · <kbd>F</kbd> fullscreen · <kbd>Space</kbd> play/pause. Controls fade while music plays; move the mouse to bring them back. For a live stream: press Live input and pick his audio interface, go fullscreen, then in OBS add a Window Capture of this browser with a Chroma Key filter (green or blue), layered above the camera. Full picture mode goes below the camera instead.</p>
-  <p class="ver">Version 4.21</p>
+  <p class="help"><kbd>1</kbd>–<kbd>9</kbd>, <kbd>0</kbd>, <kbd>-</kbd>, <kbd>=</kbd>, <kbd>R</kbd>, <kbd>W</kbd>, <kbd>Y</kbd>, <kbd>A</kbd>, <kbd>L</kbd>, <kbd>I</kbd>, <kbd>T</kbd>, <kbd>S</kbd>, <kbd>N</kbd>, <kbd>G</kbd> scenes · <kbd>U</kbd> like/subscribe pop-up · <kbd>M</kbd> mirror · <kbd>V</kbd> canvas · <kbd>C</kbd> colours · <kbd>O</kbd> output · <kbd>H</kbd> hide · <kbd>F</kbd> fullscreen · <kbd>Space</kbd> play/pause. Controls fade while music plays; move the mouse to bring them back. For a live stream: press Live input and pick his audio interface, go fullscreen, then in OBS add a Window Capture of this browser with a Chroma Key filter (green or blue), layered above the camera. Full picture mode goes below the camera instead.</p>
+  <p class="ver">Version 4.22</p>
 </aside>
 <div id="toast" role="status"></div>
 <div id="micDlg" role="dialog" aria-modal="true" aria-labelledby="micDlgT" hidden><div class="box"><h2 id="micDlgT"></h2><div id="micDlgB"></div><div class="row"><button id="micDlgGo" class="go"></button><a id="micDlgLink" class="go btnlink" hidden target="_blank" rel="noopener" href="https://lowriskbtc.github.io/green-screen-trip/">Open the live site</a><button id="micDlgX">Close</button></div></div></div>
@@ -1114,9 +1114,58 @@ vec3 oilS(vec2 p){
   col+=d.rgb*max(dot(nn.xy,-ld.xy),0.)*m*.12;
   return col*(.92+B*.2+BT*.12);
 }
+/* ---- Visionary: an endless alien temple of nested spheres (an Apollonian-style fractal) with an
+   iridescent, bismuth-like sheen, neon veins on the beat and glitch cuts on every 2nd beat ---- */
+vec4 VO;
+float vde(vec3 p){
+  float sc=1.,s=1.2+.08*B;vec4 o=vec4(1e9);
+  for(int i=0;i<8;i++){
+    p=-1.+2.*fract(.5*p+.5);
+    float r2=dot(p,p);
+    o=min(o,vec4(abs(p),r2));
+    float k=s/r2;p*=k;sc*=k;
+  }
+  VO=o;
+  return .25*abs(p.y)/sc;
+}
+vec3 visS(vec2 p){
+  /* glitch cuts: on every 2nd beat a few horizontal bands jump sideways for a moment */
+  float gk=BT*step(.5,mod(BC,2.)),gs=h(vec2(floor(p.y*18.),mod(BC,61.)));
+  p.x+=gk*step(.8,gs)*(gs-.9)*.45;
+  /* a slow drift through the structure; the bass pushes the lens */
+  float tt=T*.25;
+  vec3 ro=vec3(2.8*cos(.1+.33*tt),.4+.3*cos(.37*tt),2.8*cos(.5+.35*tt));
+  vec3 ta=vec3(1.9*cos(1.2+.41*tt),.4+.1*cos(.27*tt),1.9*cos(2.+.38*tt));
+  vec3 fw=normalize(ta-ro),rt=normalize(cross(fw,vec3(sin(.1*tt),1.,0.))),up=cross(rt,fw);
+  vec3 rd=normalize(p.x*rt+p.y*up+(1.6-B*.2)*fw);
+  float t=.01,g=0.;
+  for(int i=0;i<110;i++){
+    float d=vde(ro+rd*t);
+    g+=exp(-d*120.);
+    if(d<.0004*t||t>12.)break;
+    t+=d;
+  }
+  vec3 pos=ro+rd*t;
+  vde(pos);vec4 o=VO;
+  vec2 e=vec2(.0008,-.0008);
+  vec3 nr=normalize(e.xyy*vde(pos+e.xyy)+e.yyx*vde(pos+e.yyx)+e.yxy*vde(pos+e.yxy)+e.xxx*vde(pos+e.xxx));
+  float ao=pow(clamp(o.w*2.,0.,1.),1.2),fr=1.-abs(dot(nr,rd));
+  vec3 L=normalize(vec3(.3,.8,-.4));
+  float dif=max(dot(nr,L),0.);
+  /* iridescence: the colour slides with the viewing angle, like the sheen on a bismuth crystal */
+  vec3 iri=pal(fr*1.3+o.x*.9+o.z*.5+T*.02);
+  vec3 c=iri*(.15+.95*dif)*ao*1.15;
+  c+=pal(fr*1.4+.35)*pow(max(dot(reflect(rd,nr),L),0.),32.)*.9*ao;
+  c+=pal(fr*1.3+.5)*pow(fr,2.5)*(.9+.5*B)*ao;
+  /* neon veins in the seams, brighter with the highs and the kick */
+  c+=pal(.55+o.x+T*.03)*smoothstep(.05,0.,o.y)*(1.1+H*1.4+BT*.6);
+  c*=exp(-t*.2);
+  c+=g*.004*pal(t*.1+.2)*(.4+B*.9);
+  return c;
+}
 void main(){
   vec2 p=(gl_FragCoord.xy-.5*R)/R.y;
-  vec3 c=SC<.5?kal(p):SC<1.5?tun(p):SC<2.5?spi(p):SC<3.5?melt(p):SC<4.5?fra(p):SC<5.5?cor(p):SC<6.5?por(p):SC<7.5?chip(p):SC<8.5?tor(p):SC<9.5?gal(p):SC<10.5?road(p):SC<11.5?stl(p):SC<12.5?rainS(p):SC<13.5?wrpS():SC<14.5?hypS(p):SC<15.5?rdS(p):SC<16.5?oilS(p):SC<17.5?fireS(p):SC<18.5?stormS(p):SC<19.5?stageS(p):logoS(p);
+  vec3 c=SC<.5?kal(p):SC<1.5?tun(p):SC<2.5?spi(p):SC<3.5?melt(p):SC<4.5?fra(p):SC<5.5?cor(p):SC<6.5?por(p):SC<7.5?chip(p):SC<8.5?tor(p):SC<9.5?gal(p):SC<10.5?road(p):SC<11.5?stl(p):SC<12.5?rainS(p):SC<13.5?wrpS():SC<14.5?hypS(p):SC<15.5?rdS(p):SC<16.5?oilS(p):SC<17.5?fireS(p):SC<18.5?stormS(p):SC<19.5?stageS(p):SC<20.5?logoS(p):visS(p);
   if(abs(SC-13.)>.5)c=1.-exp(-max(c,0.)*1.35);
   gl_FragColor=vec4(c,1.);
 }
@@ -1379,14 +1428,14 @@ void main(){
 <script>
 {
 const $=id=>document.getElementById(id);
-const SCENES=['Mandala','Tunnel','Spiral','Melt','Fractal','Coral','Portal','Circuit','Torus','Galaxy','Rainbow Highway','Stealie','Rain','Warp','Hyperbolic','Alive','Oil','Fire','Storm','Stage','Logo'];
+const SCENES=['Mandala','Tunnel','Spiral','Melt','Fractal','Coral','Portal','Circuit','Torus','Galaxy','Rainbow Highway','Stealie','Rain','Warp','Hyperbolic','Alive','Oil','Fire','Storm','Stage','Logo','Visionary'];
 const ASPECTS=['Fill window','16:9','9:16'];
 const MIRRORS=['Off','Mirror','Quad'];
 /* best mirror per scene: Mandala Off, Tunnel Quad, Spiral Off, Melt Mirror, Fractal Mirror, Coral Mirror, Portal Off, Circuit Off, Torus Quad */
-const BEST_MIR=[0,2,0,1,1,1,0,0,2,0,0,0,0,1,0,0,1,0,0,0,0];
+const BEST_MIR=[0,2,0,1,1,1,0,0,2,0,0,0,0,1,0,0,1,0,0,0,0,0];
 const mir=()=>S.mirAuto?BEST_MIR[S.scene]:S.mirror;
 /* best [trails, glow, speed] per scene; see SOP.md for the reasoning */
-const BEST_FX=[[.35,.6,.9],[.55,.55,1.1],[.5,.6,1],[.65,.5,.8],[.45,.75,1],[.25,.35,.8],[.6,.8,1],[.2,.65,.9],[.4,.55,.9],[.55,.65,1.1],[.25,.75,1.15],[.2,.55,.9],[.35,.85,1],[.1,.35,1],[.2,.45,1],[.15,.45,1],[.1,.45,1],[.1,.6,1],[.2,.7,1],[.12,.75,1],[.08,.35,1]];
+const BEST_FX=[[.35,.6,.9],[.55,.55,1.1],[.5,.6,1],[.65,.5,.8],[.45,.75,1],[.25,.35,.8],[.6,.8,1],[.2,.65,.9],[.4,.55,.9],[.55,.65,1.1],[.25,.75,1.15],[.2,.55,.9],[.35,.85,1],[.1,.35,1],[.2,.45,1],[.15,.45,1],[.1,.45,1],[.1,.6,1],[.2,.7,1],[.12,.75,1],[.08,.35,1],[.15,.6,1]];
 const fxFor=i=>{const m=S.fxMan&&S.fxMan[i];return !S.fxAuto&&m?m:BEST_FX[i]};
 let fxScene=-1;
 const applyFx=()=>{const f=fxFor(S.scene);S.trails=f[0];S.glow=f[1];S.speed=f[2];fxScene=S.scene};
@@ -1695,6 +1744,7 @@ addEventListener('keydown',e=>{
   else if(k==='t'){S.scene=18;sync()}
   else if(k==='s'){S.scene=19;sync()}
   else if(k==='n'){S.scene=20;sync()}
+  else if(k==='g'){S.scene=21;sync()}
   else if(k==='u'){ctaPend=performance.now()}
   else if(k==='v'){S.aspect=(S.aspect+1)%3;sync();resize()}
   else if(k==='m'){S.mirror=(mir()+1)%3;S.mirAuto=false;sync()}
