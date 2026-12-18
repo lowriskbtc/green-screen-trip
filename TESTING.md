@@ -18,6 +18,7 @@ Nothing here goes live. OBS only sends to YouTube when you click **Start Streami
 - If nothing happens, open **System Settings → Privacy & Security → Microphone**, turn on **Google Chrome**, then quit and reopen Chrome.
 - Pick your interface from the drop-down that appears, then play something. The **Bass / Mids / Highs** bars should move.
 - If the visuals barely react, raise **Sensitivity**. If they go wild, lower it.
+- **Beat sync** is Off (kick detect) by default, which is how it has always worked. If the beats drop out in half-time or swung songs, try **Auto BPM lock** (it shows the BPM once it locks, after a few seconds of music), or **Tap tempo**: tap **B** 4 times on the beat, starting on the "1". If the flashes feel early or late, nudge **Beat offset**.
 - Your interface stays usable in OBS at the same time, because macOS lets both apps share it.
 
 ## 4. Add it to OBS
@@ -103,6 +104,7 @@ If there's a green screen behind you, the visuals can replace it. You, your keyb
 | M | Mirror: off, mirror, quad (turns Auto off) |
 | C | Next colour set |
 | O | Next output mode |
+| B | Tap tempo (4 taps on the beat; switches Beat sync to Tap tempo) |
 | U | Show the next like/subscribe pop-up now |
 | H | Hide or show the controls |
 | F | Fullscreen |

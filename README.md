@@ -10,6 +10,7 @@ A psychedelic visualizer for live music streams that reacts to sound. It's a sin
 - **Five colour sets.**
 - **Auto effects:** each scene has tuned trails, glow and speed (tick **Auto: best trails, glow and speed**, on by default). Move one of those sliders and it remembers your own setting for that scene; the others keep theirs. Ticking Auto again goes back to the tuned values without deleting your settings.
 - **Reacts to the music:** the bass drives the pulsing and zoom, the mids drive the warping and the highs make it shimmer. Each beat shifts the colours, and it can switch to the next scene every 8, 16, 32, 64 or 128 beats. You choose which scenes are in the rotation, and the colours can switch on their own beat count too.
+- **Beat sync (optional, off by default):** under the sound controls. **Off (kick detect)** is the normal behaviour: a beat fires whenever the kick hits. **Auto BPM lock** finds the song's tempo and locks to its beat grid, so beats keep coming through half-time sections, swing, syncopation and breakdowns, and every 4th beat lands on the "1"; it shows the BPM once locked. **Tap tempo** (or press **B**) takes 4 taps on the beat, the first tap being the "1", then follows the music. Both fire slightly early so the flash peaks right when the beat is heard; the **Beat offset** slider fine-tunes this by ear (+ makes the visuals earlier).
 
 ## Output modes
 - **Green screen / Blue screen:** the visuals are drawn over pure `#00ff00` or `#0000ff` so you can key that colour out in OBS. Green (or blue) is removed from the visuals' own colours so the keyer won't cut holes in them. Pick where the visuals go: **Frame** (around the edges), **Halo** (a ring around you in the centre) or **Cutout** (a pattern across the screen).
@@ -58,6 +59,7 @@ Open **https://lowriskbtc.github.io/green-screen-trip/** in Safari (iPhone/iPad)
 | M | Mirror: off, mirror, quad (turns Auto off) |
 | C | Next colour set |
 | O | Next output mode |
+| B | Tap tempo (4 taps on the beat; switches Beat sync to Tap tempo) |
 | U | Show the next like/subscribe pop-up now |
 | H | Hide or show the controls |
 | F | Fullscreen |
