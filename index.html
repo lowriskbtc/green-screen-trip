@@ -141,8 +141,8 @@ body.dragging #drop{display:grid}
   <div class="seg" id="rotList" style="--n:4"></div>
   <div class="arow"><label class="chk"><input id="autoPal" type="checkbox"> Switch colours every</label><select id="autoPalN" class="mini" aria-label="Beats between colour changes"></select><span>beats</span></div>
   <div class="row" style="margin-top:12px"><button id="fsBtn">Fullscreen</button></div>
-  <p class="help"><kbd>1</kbd>–<kbd>9</kbd>, <kbd>0</kbd>, <kbd>-</kbd>, <kbd>=</kbd>, <kbd>R</kbd>, <kbd>W</kbd>, <kbd>Y</kbd>, <kbd>A</kbd>, <kbd>L</kbd>, <kbd>I</kbd>, <kbd>T</kbd>, <kbd>S</kbd>, <kbd>N</kbd>, <kbd>G</kbd>, <kbd>P</kbd> scenes · <kbd>U</kbd> like/subscribe pop-up · <kbd>M</kbd> mirror · <kbd>V</kbd> canvas · <kbd>C</kbd> colours · <kbd>O</kbd> output · <kbd>H</kbd> hide · <kbd>F</kbd> fullscreen · <kbd>Space</kbd> play/pause. Controls fade while music plays; move the mouse to bring them back. For a live stream: press Live input and pick his audio interface, go fullscreen, then in OBS add a Window Capture of this browser with a Chroma Key filter (green or blue), layered above the camera. Full picture mode goes below the camera instead.</p>
-  <p class="ver">Version 4.23</p>
+  <p class="help"><kbd>1</kbd>–<kbd>9</kbd>, <kbd>0</kbd>, <kbd>-</kbd>, <kbd>=</kbd>, <kbd>R</kbd>, <kbd>W</kbd>, <kbd>Y</kbd>, <kbd>A</kbd>, <kbd>L</kbd>, <kbd>I</kbd>, <kbd>T</kbd>, <kbd>S</kbd>, <kbd>N</kbd>, <kbd>G</kbd>, <kbd>P</kbd>, <kbd>E</kbd> scenes · <kbd>U</kbd> like/subscribe pop-up · <kbd>M</kbd> mirror · <kbd>V</kbd> canvas · <kbd>C</kbd> colours · <kbd>O</kbd> output · <kbd>H</kbd> hide · <kbd>F</kbd> fullscreen · <kbd>Space</kbd> play/pause. Controls fade while music plays; move the mouse to bring them back. For a live stream: press Live input and pick his audio interface, go fullscreen, then in OBS add a Window Capture of this browser with a Chroma Key filter (green or blue), layered above the camera. Full picture mode goes below the camera instead.</p>
+  <p class="ver">Version 4.24 (test: Aztec Eye)</p>
 </aside>
 <div id="toast" role="status"></div>
 <div id="micDlg" role="dialog" aria-modal="true" aria-labelledby="micDlgT" hidden><div class="box"><h2 id="micDlgT"></h2><div id="micDlgB"></div><div class="row"><button id="micDlgGo" class="go"></button><a id="micDlgLink" class="go btnlink" hidden target="_blank" rel="noopener" href="https://lowriskbtc.github.io/green-screen-trip/">Open the live site</a><button id="micDlgX">Close</button></div></div></div>
@@ -1355,9 +1355,133 @@ vec3 roomS(vec2 p){
   c=mix(c,c*pal(length(p)*.4+T*.02)*1.4,.12);
   return max(c,0.)*1.05;
 }
+/* Aztec Eye: a hallucinogenic sun-stone mandala in a bold-outline visionary style. Rings of stepped pyramids, step-fret
+   spirals, jade discs, sun rays, feathers and eyes flow outward forever; in the middle a sun mask with a third eye. */
+vec3 rbw(float x){return clamp(abs(fract(x+vec3(0.,.667,.333))*6.-3.)-1.,0.,1.);}
+float LW,PX;
+void ink(inout vec3 c,float d){c*=smoothstep(LW-PX,LW+PX,abs(d));}
+void lay(inout vec3 c,float d,vec3 f){c=mix(c,f,smoothstep(PX,-PX,d));ink(c,d);}
+float ves(vec2 q,float w,float hh){float R=(w*w+hh*hh)/(2.*hh),k=R-hh;return max(length(q+vec2(0.,k)),length(q-vec2(0.,k)))-R;}
+void eyeL(inout vec3 c,vec2 q,float s,float op,vec2 lk,float hu){
+  q/=s;float hh=max(.5*op,.04);
+  lay(c,ves(q,1.3,hh+.28)*s,rbw(hu+.5));
+  float d=ves(q,1.,hh)*s;
+  if(d<PX){
+    vec3 ec=vec3(1.,.97,.92);vec2 iq=q-lk*.32;float ir=length(iq);
+    lay(ec,(ir-.47)*s,rbw(hu+ir*1.4-T*.1)*(.8+.2*sin(atan(iq.y,iq.x)*14.)));
+    lay(ec,(ir-.2)*s,vec3(0.));
+    ec=mix(ec,vec3(1.),smoothstep(.08,.05,length(iq-vec2(-.13,.13))));
+    c=mix(c,ec,smoothstep(PX,-PX,d));
+  }
+  ink(c,d);
+}
+float azPat(float id,vec2 g){
+  g.x=mod(g.x,8.);if(g.y<0.||g.y>3.5)return 0.;
+  if(id<.5)return step(g.y+.5,4.-abs(g.x-3.5));
+  float m=g.y<.5?239.:g.y<1.5?174.:g.y<2.5?140.:248.;
+  return mod(floor(m/exp2(g.x)),2.);
+}
+vec3 aztecS(vec2 p){
+  /* on a tall (phone) canvas, step back so the whole mask fits */
+  float pt=1.+.75*smoothstep(1.,.56,R.x/R.y);p*=pt;
+  LW=.0042*pt;PX=1.3/R.y*pt;
+  /* the trip: everything breathes and the space ripples */
+  p+=.006*(.5+B)*vec2(sin(p.y*9.+T*.8),sin(p.x*8.-T*.7));
+  float r=length(p),a=atan(p.y,p.x);
+  float rw=r*(1.+.035*sin(a*6.+T*.6)+.02*sin(a*11.-T*.45))/(1.+.07*B);
+  const float K=4.4;
+  float u=log(max(rw,1e-3))*K-T*.2;
+  float bi=floor(u),f=fract(u),bw=rw/K;
+  float dir=mod(bi,2.)*2.-1.,aa=a+dir*T*.05+bi*.7;
+  float hu=bi*.13+HUE,k=mod(bi,6.);
+  float N=float(14+4*int(mod(bi,3.)));
+  float cx=aa*N/6.2832,fx=fract(cx),cw=6.2832/N*rw;
+  float ci=floor(cx);
+  vec3 A=rbw(hu),Bc=rbw(hu+.5)*.9,c=A;
+  vec2 q=vec2((fx-.5)*cw,(f-.5)*bw);
+  if(k<.5||(k>1.5&&k<2.5)){
+    /* stepped pyramids / step-fret spirals, drawn on a little grid so every step gets a crisp outline */
+    float id=k<.5?0.:1.;
+    vec2 g=vec2(fx*8.,f*4.),gi=floor(g),fg=fract(g),cs=vec2(cw/8.,bw/4.);
+    float m=azPat(id,gi);
+    c=m>.5?A:Bc;
+    if(m>.5&&id<.5)c*=.75+.25*fg.y;
+    float dd=1e3;
+    if(azPat(id,gi-vec2(1.,0.))!=m)dd=min(dd,fg.x*cs.x);
+    if(azPat(id,gi+vec2(1.,0.))!=m)dd=min(dd,(1.-fg.x)*cs.x);
+    if(azPat(id,gi-vec2(0.,1.))!=m)dd=min(dd,fg.y*cs.y);
+    if(azPat(id,gi+vec2(0.,1.))!=m)dd=min(dd,(1.-fg.y)*cs.y);
+    ink(c,dd);
+  }else if(k<1.5){
+    /* jade discs */
+    c=Bc;float rr=min(cw,bw)*.36*(1.+.12*H);
+    lay(c,length(q)-rr,A);lay(c,length(q)-rr*.55,rbw(hu+.25));lay(c,length(q)-rr*.2,vec3(1.));
+  }else if(k<3.5){
+    /* a ring of eyes, some blinking on the beat */
+    c=Bc;float bl=step(.7,h(vec2(ci+bi*7.,mod(BC,37.))))*BT;
+    eyeL(c,q,min(cw*.42,bw*.62),1.-.85*bl,vec2(sin(T*.5+bi),.5*cos(T*.4)),hu+.3);
+  }else if(k<4.5){
+    /* sun rays pointing outward */
+    c=Bc;vec2 tq=vec2(abs(q.x),q.y+bw*.5);vec2 nn=normalize(vec2(bw,cw*.5));
+    float d=(tq.x-cw*.5)*nn.x+tq.y*nn.y;
+    lay(c,d,rbw(hu+.12));lay(c,d+min(cw,bw)*.16,rbw(hu+.62));lay(c,d+min(cw,bw)*.3,rbw(hu+.12+T*.05));
+  }else{
+    /* feathers with eye spots */
+    c=Bc;vec2 fr=vec2(.44*cw,.5*bw);
+    float d=(length(q/fr)-1.)*min(fr.x,fr.y);
+    float e=length(q/fr);
+    vec3 fc=rbw(hu+floor(e*4.)*.12-T*.04);
+    lay(c,d,fc);
+    if(e<1.)ink(c,(fract(e*4.)-.5)/4.*min(fr.x,fr.y)*2.);
+    ink(c,abs(q.x)*2.+max(q.y,0.)*9.);
+  }
+  ink(c,min(f,1.-f)*bw);
+  /* centre: sun mask with a feather crown, breathing with the bass */
+  vec2 z=p/(1.+.05*B);float zr=length(z-vec2(0.,.01)),za=atan(z.x,z.y-.01);
+  if(zr<.48){
+    for(int L=0;L<2;L++){float fl=float(L),Np=16.;
+      float pa=(za+fl*3.1416/Np)*Np/6.2832+fl*.5,pi=floor(pa+.5),pf=pa-pi;
+      float len=(fl<.5?.42:.34)+.012*sin(T*1.3+pi*2.)+.02*B;
+      float d=zr-len*(1.-.35*pf*pf*4.);
+      vec3 pc=rbw(HUE+.1+fl*.45+mod(pi,2.)*.18+zr*1.2-T*.05);
+      lay(c,d,pc);
+      if(d<0.){ink(c,(.5-abs(pf))*6.2832/Np*zr);ink(c,abs(pf)*6.2832/Np*zr-.002);}
+    }
+    lay(c,zr-.27,rbw(HUE+.15));
+    for(int i=0;i<20;i++){float ang=float(i)*.31416+T*.1;lay(c,length(z-vec2(0.,.01)-.245*vec2(sin(ang),cos(ang)))-.011,rbw(HUE+.65+float(i)*.05));}
+    lay(c,zr-.225,rbw(HUE+.55));
+    vec2 fq=z-vec2(0.,-.01),rad=vec2(.165,.2);float e=length(fq/rad);
+    float d=(e-1.)*.165;
+    lay(c,d,rbw(HUE+.42+floor(e*6.)*.07));
+    if(d<0.)c*=smoothstep(LW*.5-PX,LW*.5+PX,min(fract(e*6.),1.-fract(e*6.))/6.*.165);
+    vec2 m=vec2(abs(z.x),z.y);float sx=sign(z.x+1e-4);
+    /* ear spools */
+    lay(c,length(m-vec2(.19,-.02))-.038,rbw(HUE+.8));lay(c,length(m-vec2(.19,-.02))-.02,rbw(HUE+.3));
+    /* brows */
+    if(m.y>.055)ink(c,abs(length(m-vec2(.075,-.025))-.088)-.004);
+    /* eyes, looking around together */
+    vec2 lk=vec2(sin(T*.45),.6*cos(T*.33));
+    eyeL(c,vec2(m.x-.075,z.y-.03),.05,1.,vec2(lk.x*sx,lk.y),HUE+.05);
+    /* face paint bars */
+    lay(c,max(abs(m.x-.1)-.035,abs(z.y+.07)-.007),rbw(HUE+.95));
+    /* nose */
+    ink(c,length(vec2(m.x-.022,max(abs(z.y+.02)-.035,0.))));
+    ink(c,length(m-vec2(.03,-.06))-.012);
+    /* mouth with a blade tongue */
+    lay(c,(length((z-vec2(0.,-.125))/vec2(.06,.026))-1.)*.026,rbw(HUE+.97));
+    vec2 tq=vec2(abs(z.x),z.y+.125);
+    lay(c,max(tq.x-.022*(1.+tq.y/.075),max(tq.y,-tq.y-.075)),vec3(1.,.2,.3));
+    ink(c,max(abs(z.y+.125),abs(z.x)-.055));
+    /* third eye, glowing and opening wide on the kick */
+    vec2 tq3=z-vec2(0.,.125);
+    c+=rbw(HUE+T*.05)*.55*exp(-length(tq3)*22.)*(.5+.7*BT+.4*H);
+    eyeL(c,vec2(tq3.y,tq3.x),.042,.75+.25*BT,vec2(sin(T*.7),.0),HUE+.7);
+  }
+  return c*1.15;
+}
 void main(){
   vec2 p=(gl_FragCoord.xy-.5*R)/R.y;
-  vec3 c=SC<.5?kal(p):SC<1.5?tun(p):SC<2.5?spi(p):SC<3.5?melt(p):SC<4.5?fra(p):SC<5.5?cor(p):SC<6.5?por(p):SC<7.5?chip(p):SC<8.5?tor(p):SC<9.5?gal(p):SC<10.5?road(p):SC<11.5?stl(p):SC<12.5?rainS(p):SC<13.5?wrpS():SC<14.5?hypS(p):SC<15.5?rdS(p):SC<16.5?oilS(p):SC<17.5?fireS(p):SC<18.5?stormS(p):SC<19.5?stageS(p):SC<20.5?logoS(p):SC<21.5?visS(p):roomS(p);
+  vec3 c=SC<.5?kal(p):SC<1.5?tun(p):SC<2.5?spi(p):SC<3.5?melt(p):SC<4.5?fra(p):SC<5.5?cor(p):SC<6.5?por(p):SC<7.5?chip(p):SC<8.5?tor(p):SC<9.5?gal(p):SC<10.5?road(p):SC<11.5?stl(p):SC<12.5?rainS(p):SC<13.5?wrpS():SC<14.5?hypS(p):SC<15.5?rdS(p):SC<16.5?oilS(p):SC<17.5?fireS(p):SC<18.5?stormS(p):SC<19.5?stageS(p):SC<20.5?logoS(p):SC<21.5?visS(p):SC<22.5?roomS(p):aztecS(p);
   if(abs(SC-13.)>.5)c=1.-exp(-max(c,0.)*1.35);
   gl_FragColor=vec4(c,1.);
 }
@@ -1620,14 +1744,14 @@ void main(){
 <script>
 {
 const $=id=>document.getElementById(id);
-const SCENES=['Mandala','Tunnel','Spiral','Melt','Fractal','Coral','Portal','Circuit','Torus','Galaxy','Rainbow Highway','Stealie','Rain','Warp','Hyperbolic','Alive','Oil','Fire','Storm','Stage','Logo','Visionary','Trip Room'];
+const SCENES=['Mandala','Tunnel','Spiral','Melt','Fractal','Coral','Portal','Circuit','Torus','Galaxy','Rainbow Highway','Stealie','Rain','Warp','Hyperbolic','Alive','Oil','Fire','Storm','Stage','Logo','Visionary','Trip Room','Aztec Eye'];
 const ASPECTS=['Fill window','16:9','9:16'];
 const MIRRORS=['Off','Mirror','Quad'];
 /* best mirror per scene: Mandala Off, Tunnel Quad, Spiral Off, Melt Mirror, Fractal Mirror, Coral Mirror, Portal Off, Circuit Off, Torus Quad */
-const BEST_MIR=[0,2,0,1,1,1,0,0,2,0,0,0,0,1,0,0,1,0,0,0,0,0,0];
+const BEST_MIR=[0,2,0,1,1,1,0,0,2,0,0,0,0,1,0,0,1,0,0,0,0,0,0,0];
 const mir=()=>S.mirAuto?BEST_MIR[S.scene]:S.mirror;
 /* best [trails, glow, speed] per scene; see SOP.md for the reasoning */
-const BEST_FX=[[.35,.6,.9],[.55,.55,1.1],[.5,.6,1],[.65,.5,.8],[.45,.75,1],[.25,.35,.8],[.6,.8,1],[.2,.65,.9],[.4,.55,.9],[.55,.65,1.1],[.25,.75,1.15],[.2,.55,.9],[.35,.85,1],[.1,.35,1],[.2,.45,1],[.15,.45,1],[.1,.45,1],[.1,.6,1],[.2,.7,1],[.12,.75,1],[.08,.35,1],[.15,.6,1],[.12,.7,1]];
+const BEST_FX=[[.35,.6,.9],[.55,.55,1.1],[.5,.6,1],[.65,.5,.8],[.45,.75,1],[.25,.35,.8],[.6,.8,1],[.2,.65,.9],[.4,.55,.9],[.55,.65,1.1],[.25,.75,1.15],[.2,.55,.9],[.35,.85,1],[.1,.35,1],[.2,.45,1],[.15,.45,1],[.1,.45,1],[.1,.6,1],[.2,.7,1],[.12,.75,1],[.08,.35,1],[.15,.6,1],[.12,.7,1],[.08,.45,1]];
 const fxFor=i=>{const m=S.fxMan&&S.fxMan[i];return !S.fxAuto&&m?m:BEST_FX[i]};
 let fxScene=-1;
 const applyFx=()=>{const f=fxFor(S.scene);S.trails=f[0];S.glow=f[1];S.speed=f[2];fxScene=S.scene};
@@ -1938,6 +2062,7 @@ addEventListener('keydown',e=>{
   else if(k==='n'){S.scene=20;sync()}
   else if(k==='g'){S.scene=21;sync()}
   else if(k==='p'){S.scene=22;sync()}
+  else if(k==='e'){S.scene=23;sync()}
   else if(k==='u'){ctaPend=performance.now()}
   else if(k==='v'){S.aspect=(S.aspect+1)%3;sync();resize()}
   else if(k==='m'){S.mirror=(mir()+1)%3;S.mirAuto=false;sync()}
