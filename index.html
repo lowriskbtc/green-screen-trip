@@ -144,7 +144,7 @@ body.dragging #drop{display:grid}
   <div class="arow"><label class="chk"><input id="autoPal" type="checkbox"> Switch colours every</label><select id="autoPalN" class="mini" aria-label="Beats between colour changes"></select><span>beats</span></div>
   <div class="row" style="margin-top:12px"><button id="fsBtn">Fullscreen</button></div>
   <p class="help"><kbd>1</kbd>–<kbd>9</kbd>, <kbd>0</kbd>, <kbd>-</kbd>, <kbd>=</kbd>, <kbd>R</kbd>, <kbd>W</kbd>, <kbd>Y</kbd>, <kbd>A</kbd>, <kbd>L</kbd>, <kbd>I</kbd>, <kbd>T</kbd>, <kbd>S</kbd>, <kbd>N</kbd>, <kbd>G</kbd>, <kbd>P</kbd> scenes · <kbd>B</kbd> tap tempo · <kbd>U</kbd> like/subscribe pop-up · <kbd>M</kbd> mirror · <kbd>V</kbd> canvas · <kbd>C</kbd> colours · <kbd>O</kbd> output · <kbd>H</kbd> hide · <kbd>F</kbd> fullscreen · <kbd>Space</kbd> play/pause. Controls fade while music plays; move the mouse to bring them back. For a live stream: press Live input and pick his audio interface, go fullscreen, then in OBS add a Window Capture of this browser with a Chroma Key filter (green or blue), layered above the camera. Full picture mode goes below the camera instead.</p>
-  <p class="ver">Version 4.24</p>
+  <p class="ver">Version 4.25 (test: 3D rug)</p>
 </aside>
 <div id="toast" role="status"></div>
 <div id="micDlg" role="dialog" aria-modal="true" aria-labelledby="micDlgT" hidden><div class="box"><h2 id="micDlgT"></h2><div id="micDlgB"></div><div class="row"><button id="micDlgGo" class="go"></button><a id="micDlgLink" class="go btnlink" hidden target="_blank" rel="noopener" href="https://lowriskbtc.github.io/green-screen-trip/">Open the live site</a><button id="micDlgX">Close</button></div></div></div>
@@ -1217,6 +1217,13 @@ vec3 space(vec3 rd){
   if(e.y<=0.)c=mix(c,rc,ring*.95);
   return c;
 }
+/* the rug is a real 3D surface: rolling swells, a ring that rolls out from the lamp on each kick, and shag clumps */
+float rugSw(vec2 xz){return sin(dot(xz,vec2(.7,.45))*2.6-T*1.6)*(.35+.65*B)+.6*sin(dot(xz,vec2(-.4,.8))*1.9-T*1.1)*(.3+.4*M);}
+float rugRing(vec2 xz){float tsb=BT>.02?-log(BT)/7.67:9.,rr=length(xz-vec2(1.25,2.94))-tsb*4.5;return exp(-rr*rr*6.)*smoothstep(.02,.15,BT);}
+float rugH(vec2 xz){
+  float edge=smoothstep(0.,.45,min(min(2.6-xz.x,3.2-xz.y),min(xz.x+1.6,xz.y+2.)));
+  return max(.12+.085*rugSw(xz)+.16*rugRing(xz)+.06*(n(xz*7.)-.5)+.025*(n(xz*19.)-.5),0.)*edge;
+}
 vec3 roomS(vec2 p){
   /* the room breathes: the view ripples slowly, more with the bass */
   p+=.012*(.4+B)*vec2(sin(p.y*5.+T*.7),sin(p.x*4.-T*.6));
@@ -1230,20 +1237,30 @@ vec3 roomS(vec2 p){
   float tx=rd.x>0.?(WX-ro.x)/rd.x:(-1.6-ro.x)/rd.x;
   float tz=rd.z>0.?(WZ-ro.z)/rd.z:(-2.-ro.z)/rd.z;
   float tf=rd.y<0.?-ro.y/rd.y:1e9,tc=rd.y>0.?(HC-ro.y)/rd.y:1e9;
-  float t=min(min(tx,tz),min(tf,tc));
+  float tw=min(min(tx,tz),tc),th=1e9;
+  /* march the rug's surface: step down through the slab it can rise into, then home in on the hit */
+  if(rd.y<0.){
+    const float HM=.42;
+    float ta=max((HM-ro.y)/rd.y,0.),tb=min(tf,tw),dt=(tb-ta)/28.,tt=ta;
+    for(int i=0;i<28;i++){
+      vec3 q=ro+rd*tt;
+      if(q.y<rugH(q.xz)){float lo=tt-dt,hi=tt;
+        for(int j=0;j<5;j++){float m=.5*(lo+hi);vec3 qm=ro+rd*m;if(qm.y<rugH(qm.xz))hi=m;else lo=m;}
+        th=hi;break;}
+      tt+=dt;
+    }
+  }
+  float t=min(tw,th);
   vec3 P=ro+rd*t;
   vec3 LP=vec3(1.25,1.,2.94);   /* lava lamp light */
   float lampE=1.+.25*B+.2*BT;
   vec3 c;
-  if(t==tf){
+  if(t==th){
     /* shag rug: wavy stripes that crawl and roll like a sea, with fuzzy fibre edges */
     vec2 xz=P.xz;
     float fz=smoothstep(9.,2.,t);
     /* time since the last kick, read from how far the kick flash has decayed: a ring rolls out from the lamp */
-    float tsb=BT>.02?-log(BT)/7.67:9.,rr=length(xz-LP.xz)-tsb*4.5,ring=exp(-rr*rr*6.)*smoothstep(.02,.15,BT);
-    /* rolling swells: big slow ones always, more with the bass */
-    float sw=sin(dot(xz,vec2(.7,.45))*2.6-T*1.6)*(.35+.65*B)+.6*sin(dot(xz,vec2(-.4,.8))*1.9-T*1.1)*(.3+.4*M);
-    float hgt=sw*.5+ring*1.2;
+    float ring=rugRing(xz),sw=rugSw(xz),hgt=sw*.5+ring*1.2;
     float w=xz.x*.9+xz.y*.35+sin(xz.y*1.8+T*.4)*(.45+.25*B)+fbm(xz*.7+T*.04)*1.6+hgt*.35;
     w+=(n(xz*38.)-.5)*.22*fz;
     float k=fract(w*.8-T*.12);
@@ -1255,8 +1272,15 @@ vec3 roomS(vec2 p){
     float fib=mix(1.,.55+.75*n(xz*95.),fz);
     c*=fib*.85;
     c*=.7+.3*smoothstep(-.2,.9,sin(w*20.)*.5+.5);
-    /* swells catch the light on the near side and fall into shade on the far side */
-    c*=.78+.32*sw+.35*ring;
+    /* real lighting on the 3D pile: the surface normal from the height, fibres jitter it, crests lit and valleys shaded */
+    float e=.015,h0=rugH(xz);
+    vec3 nr=normalize(vec3(-(rugH(xz+vec2(e,0.))-h0)/e,1.,-(rugH(xz+vec2(0.,e))-h0)/e));
+    nr=normalize(nr+.4*fz*vec3(n(xz*90.)-.5,0.,n(xz*90.+7.)-.5));
+    vec3 lq=LP-P;float dl=max(dot(nr,normalize(lq)),0.)*lampE/(1.+dot(lq,lq)*.8);
+    float dw=max(dot(nr,normalize(vec3(.9,.45,.4))),0.);
+    float ao=.4+.6*clamp((h0-.02)/.28,0.,1.);
+    float sheen=pow(1.-max(dot(nr,-rd),0.),3.);
+    c=c*(.32+.85*dw+.7*dl)*ao*1.5+c*sheen*.45;
     /* blacklight: the fibres fluoresce, brightest low by the UV tubes along the walls, and the tips sparkle */
     float uv=.55+.9*exp(-(WZ-P.z)*1.3)+.7*exp(-(WX-P.x)*1.3);
     c*=1.+.35*uv*(.6+.4*B);
@@ -1292,7 +1316,7 @@ vec3 roomS(vec2 p){
   vec3 lampL=vec3(1.,.6,.3)*.7/(1.+ld*3.)*lampE;
   if(!(t==tx&&rd.x>0.&&P.z>.25&&P.z<2.95&&P.y>.45&&P.y<2.55))c*=.65+lampL*1.6+vec3(.25,.15,.45)*smoothstep(1.5,2.6,P.x);
   /* low blacklight: UV tubes along the foot of the walls wash violet up the paint */
-  if(t!=tf&&t!=tc){
+  if(t!=th&&t!=tc){
     float bl=exp(-P.y*2.6)*(.9+.25*B);
     c+=vec3(.45,.15,1.)*bl*.55;
     c+=c*vec3(.3,.15,.6)*bl;
