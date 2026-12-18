@@ -112,6 +112,7 @@ reaches it within 1–2 minutes, including on the streamer's machine.
 | 19 | Stage | Off | A stage and a crowd with a floor; any mirror puts people in the sky or splits the stage |
 | 20 | Logo | Off | Text: any mirror flips or doubles the letters |
 | 21 | Visionary | Off | A 3D fly-through: a mirror would show the seam down the middle |
+| 22 | Trip Room | Off | A room seen in perspective: a mirror would split the window and the lamp down the middle |
 
 All rows were checked against `tools/mirror-sheet.js` sheets on 2026-12-12.
 Re-run the sheet whenever you change a scene.
@@ -145,6 +146,7 @@ Values ease in during the transition.
 | 19 | Stage | .12 | .75 | 1 | Glow makes the lasers and blinders bloom in the haze; a little trail smooths the sweeping beams without smearing the crowd |
 | 20 | Logo | .08 | .35 | 1 | Low glow keeps the chrome crisp and high-contrast; almost no trail so the letters stay sharp when they pump |
 | 21 | Visionary | .15 | .6 | 1 | A little trail softens the glitch cuts; medium glow makes the neon seams bloom without washing out the black |
+| 22 | Trip Room | .12 | .7 | 1 | A touch of trail smooths the rolling rug; strong glow sells the blacklight and the lava lamp without washing out the walls |
 
 ## Embedded images (Logo scene and like/subscribe pop-ups)
 The app stays one file, so its two images are embedded as data URIs in `index.html`
