@@ -113,6 +113,7 @@ reaches it within 1–2 minutes, including on the streamer's machine.
 | 20 | Logo | Off | Text: any mirror flips or doubles the letters |
 | 21 | Visionary | Off | A 3D fly-through: a mirror would show the seam down the middle |
 | 22 | Trip Room | Off | A room seen in perspective: a mirror would split the window and the lamp down the middle |
+| 23 | Aztec Eye | Off | Already symmetric around its centre: a mirror would only double the mask's features |
 
 All rows were checked against `tools/mirror-sheet.js` sheets on 2026-12-12.
 Re-run the sheet whenever you change a scene.
@@ -147,6 +148,7 @@ Values ease in during the transition.
 | 20 | Logo | .08 | .35 | 1 | Low glow keeps the chrome crisp and high-contrast; almost no trail so the letters stay sharp when they pump |
 | 21 | Visionary | .15 | .6 | 1 | A little trail softens the glitch cuts; medium glow makes the neon seams bloom without washing out the black |
 | 22 | Trip Room | .12 | .7 | 1 | A touch of trail smooths the rolling rug; strong glow sells the blacklight and the lava lamp without washing out the walls |
+| 23 | Aztec Eye | .08 | .45 | 1 | Crisp black outlines are the look, so very little trail; moderate glow lifts the neon without blurring the lines |
 
 ## Embedded images (Logo scene and like/subscribe pop-ups)
 The app stays one file, so its two images are embedded as data URIs in `index.html`
