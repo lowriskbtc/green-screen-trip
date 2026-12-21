@@ -144,7 +144,7 @@ body.dragging #drop{display:grid}
   <div class="arow"><label class="chk"><input id="autoPal" type="checkbox"> Switch colours every</label><select id="autoPalN" class="mini" aria-label="Beats between colour changes"></select><span>beats</span></div>
   <div class="row" style="margin-top:12px"><button id="fsBtn">Fullscreen</button></div>
   <p class="help"><kbd>1</kbd>–<kbd>9</kbd>, <kbd>0</kbd>, <kbd>-</kbd>, <kbd>=</kbd>, <kbd>R</kbd>, <kbd>W</kbd>, <kbd>Y</kbd>, <kbd>A</kbd>, <kbd>L</kbd>, <kbd>I</kbd>, <kbd>T</kbd>, <kbd>S</kbd>, <kbd>N</kbd>, <kbd>G</kbd>, <kbd>P</kbd>, <kbd>E</kbd>, <kbd>X</kbd> scenes · <kbd>B</kbd> tap tempo · <kbd>U</kbd> like/subscribe pop-up · <kbd>M</kbd> mirror · <kbd>V</kbd> canvas · <kbd>C</kbd> colours · <kbd>O</kbd> output · <kbd>H</kbd> hide · <kbd>F</kbd> fullscreen · <kbd>Space</kbd> play/pause. Controls fade while music plays; move the mouse to bring them back. For a live stream: press Live input and pick his audio interface, go fullscreen, then in OBS add a Window Capture of this browser with a Chroma Key filter (green or blue), layered above the camera. Full picture mode goes below the camera instead.</p>
-  <p class="ver">Version 4.27</p>
+  <p class="ver">Version 4.28 (test: Volcano 2)</p>
 </aside>
 <div id="toast" role="status"></div>
 <div id="micDlg" role="dialog" aria-modal="true" aria-labelledby="micDlgT" hidden><div class="box"><h2 id="micDlgT"></h2><div id="micDlgB"></div><div class="row"><button id="micDlgGo" class="go"></button><button id="micDlgGo2" hidden></button><a id="micDlgLink" class="go btnlink" hidden target="_blank" rel="noopener" href="https://lowriskbtc.github.io/green-screen-trip/">Open the live site</a><button id="micDlgX">Close</button></div></div></div>
@@ -1513,8 +1513,9 @@ vec3 aztecS(vec2 p){
   }
   return c*1.15;
 }
-/* Volcano: a cone under an ash-cloud sky, lava rivers pulsing down its slopes, a smoke plume lit from the crater,
-   lava bombs arcing out (a fresh burst on each kick), embers on the highs, lightning in the plume, a cracked lava lake. */
+/* Volcano: a cone under an ash-cloud sky, a lava fountain spraying from the crater, wide lava rivers running down its
+   slopes and out across the plain, a smoke plume lit from the crater, lava bombs arcing out (a fresh burst on each kick),
+   embers on the highs, lightning in the plume, lava pools on the plain. */
 vec3 hotC(float t){t=clamp(t,0.,1.5);return vec3(1.,.22,.02)*smoothstep(0.,.45,t)+vec3(0.,.45,.1)*smoothstep(.35,.8,t)+vec3(0.,.25,.5)*smoothstep(.8,1.3,t);}
 /* 3D volcano: a cone with eroded gullies, a lava-filled crater, rivers of lava in some of the gullies */
 float vH(vec2 q){
@@ -1525,6 +1526,39 @@ float vH(vec2 q){
   return h0+.05*(n(q*3.)-.5)+.018*(n(q*7.5)-.5);
 }
 vec2 vProj(vec3 w,vec3 ro,vec3 f,vec3 r,vec3 u,float fl,out float z){vec3 v=w-ro;z=dot(v,f);return vec2(dot(v,r),dot(v,u))*fl/max(z,.01);}
+/* one speed class of the lava fountain. A clot thrown at speed V, at angle th from straight up, is at
+   x = V sin(th) t, y = V cos(th) t - G t^2/2. For a point (x,y) that is a quadratic in t^2, so solve it: on each of the
+   two arcs that pass through here, which clot (launch angle, launch time) would it be? Then look that clot up in a grid. */
+vec3 vFount(vec2 w,float V,float sd,float spread){
+  const float G=2.4;
+  float a=V*V-G*w.y,dsc=a*a-G*G*dot(w,w);
+  vec3 acc=vec3(0.);
+  if(dsc<0.)return acc;
+  float sq=sqrt(dsc);
+  for(int k=0;k<2;k++){
+    float t=sqrt(max((k==0?a-sq:a+sq)*2./(G*G),0.));
+    if(t<.04||t>2.6)continue;
+    float sn=clamp(w.x/(V*t),-1.,1.),cs=(w.y+.5*G*t*t)/(V*t);
+    if(cs<0.)continue;
+    float th=asin(sn),fan=exp(-th*th/(spread*spread));
+    /* each launch angle is its own stream of clots, out of step with its neighbours */
+    float cx=th*16./spread,col=floor(cx),fx=fract(cx);
+    float ty=(T-t)*5.+sd+h(vec2(col,sd))*9.,row=floor(ty),fy=fract(ty);
+    vec2 ci=vec2(col,row);
+    float r1=h(ci+sd),r2=h(ci+sd+31.7),r3=h(ci.yx+sd+7.3);
+    float life=.8+1.8*r2;
+    if(r1>.62*fan+.04||t>life)continue;
+    float cw=spread/16.*V*t,rad=min(.013+.03*r3*r3,.4*cw+.002);
+    /* a clot is a bright head with a tail of fire behind it on its path (behind = launched later = further up the cell) */
+    float al=fy-.2,spd=length(vec2(V*sn,V*cs-G*t));
+    float tl=max(al,0.)/.8;
+    float along=al<0.?smoothstep(-1.,0.,al*spd/(5.*rad)):exp(-tl*(3.+5.*r1));
+    float dx=abs(fx-.5-.3*(r3-.5))*cw/(rad*(1.-.75*tl));
+    float b=smoothstep(1.,.2,dx)*along*smoothstep(life,life*.7,t)*smoothstep(.04,.16,t);
+    acc+=hotC(1.45-t*.7-r3*.2-tl*.7)*b*(1.3+1.3*smoothstep(.6,0.,dx)*(1.-tl));
+  }
+  return acc;
+}
 vec3 volS(vec2 p){
   float pt=1.+.6*smoothstep(1.,.56,R.x/R.y);p*=pt;
   /* camera: low on the plain, drifting slowly */
@@ -1571,6 +1605,7 @@ vec3 volS(vec2 p){
     t+=dh*.45;if(t>30.)break;
   }
   vec3 LC=vec3(0.,1.32,0.);
+  float tsb=BT>.02?-log(BT)/7.67:9.;
   float lamp=1.2+B+.5*BT;
   if(hit>0.){
     vec3 P=ro+rd*hit;vec2 q=P.xz;float rr=length(q),an=atan(q.y,q.x);
@@ -1579,52 +1614,98 @@ vec3 volS(vec2 p){
     /* rock: dark basalt, ash-grey on the upper slopes */
     float rk=n(q*9.)*.5+n(q*23.)*.3+n(q*60.)*.2;
     vec3 alb=mix(vec3(.12,.095,.085),vec3(.24,.21,.2),smoothstep(.6,1.2,P.y)*.6)*(.55+.9*rk);
-    /* lava in some gullies: which gully, how hot, pulses of fresh lava running down */
+    /* lava rivers: some gullies carry lava down the cone and out across the plain, widening and cooling as they go.
+       The stream is molten down the middle, with plates of dark crust riding on it and glowing seams between them. */
     float gs=an*7.+1.5*n(q*1.2)+.3*rr,gi=floor(gs/3.1416+.5);
-    float act=step(.42,h(vec2(gi,3.)));
-    float sv=abs(sin(gs));
-    float core=smoothstep(.22,.0,sv)*smoothstep(.24,.34,rr)*smoothstep(2.4,1.,rr)*act;
-    float flow=.65+.35*sin(rr*16.-T*3.2+gi*2.);
-    float temp=core*(1.35-rr*.45)*flow*(.8+.5*B);
+    float act=max(step(.42,h(vec2(gi,3.))),step(abs(gi+3.),.5));   /* the gully facing the camera always runs */
+    float sn=sin(gs),sv=abs(sn);
+    float xa=asin(min(sv,1.))/7.*rr*sign(sn);                    /* distance across the stream, in world units */
+    float wr=min(.03+.085*rr,.42)*(.8+.45*n(vec2(gi*3.1,rr*1.3)));
+    float ext=smoothstep(.2,.3,rr)*smoothstep(9.,6.,rr)*act;
+    float heat=clamp(1.4-rr*.15,.3,1.4);
+    float xn=xa/wr,inr=smoothstep(1.,.72,abs(xn))*ext;
+    float temp=0.;
+    if(inr>.001){
+      float ctr=1.-xn*xn,toP=smoothstep(2.,2.9,rr);
+      /* on the cone: a fast bright stream with rafts of crust racing down it, thicker toward the banks */
+      float f1=n(vec2(xn*2.2+gi*5.,rr*8.-T*2.4)),f2=n(vec2(xn*5.+gi*9.,rr*17.-T*3.4));
+      float raft=smoothstep(.46,.7,f1*.65+f2*.35+(1.-ctr)*.4-.12*B);
+      float tS=heat*(.4+.5*ctr)*mix(1.,.12+.12*f2,raft);
+      /* out on the plain: slower, plates of crust with glowing seams, molten down the middle */
+      vec2 lq=vec2(xn*1.7,rr*3.-T*.55)+gi*7.31,li=floor(lq),lf=fract(lq);float d1=9.,d2=9.;
+      for(int j=-1;j<=1;j++)for(int i=-1;i<=1;i++){vec2 o=vec2(float(i),float(j));vec2 rv=o+vec2(h(li+o),h(li+o+19.))-lf;float dd=dot(rv,rv);
+        if(dd<d1){d2=d1;d1=dd;}else if(dd<d2)d2=dd;}
+      float seam=sqrt(d2)-sqrt(d1);
+      float hl=clamp(heat*(.35+.5*ctr)+.2*B,0.,1.3);
+      float crust=smoothstep(0.,mix(.1,.62,hl)+.01*hit,seam)*(1.-.5*smoothstep(.7,1.,ctr)*min(heat,1.));
+      float tP=heat*(.4+.6*ctr)*mix(.75+.4*n(vec2(xn*3.+gi,rr*2.-T*.8)),.11+.12*n(lq*3.),crust);
+      /* a pulse of fresh lava runs down from the vent on each kick */
+      float kd=rr-.25-tsb*2.2;
+      float surge=.85+.2*sin(rr*3.-T*2.6+gi*2.)+.55*exp(-kd*kd*5.)*step(tsb,2.5);
+      temp=mix(tS,tP,toP)*surge*(.85+.45*B)*inr;
+    }
     /* the crater is a churning lava pool */
     float pool=smoothstep(.26,.18,rr)*smoothstep(1.3,1.22,P.y);
     temp=max(temp,pool*(1.05+.25*n(q*14.+T*.6)+.2*B));
-    /* the plain: old lava crust with glowing cracks, fading with distance */
+    /* the plain: pools of lava where the ground dips, crusted over in drifting plates; around them cooling rock with dim cracks */
+    float pm=0.;
     if(rr>1.5){
-      vec2 lq=q*1.7+vec2(T*.03,0.),li=floor(lq),lf=fract(lq);float d1=9.,d2=9.;
-      for(int j=-1;j<=1;j++)for(int i=-1;i<=1;i++){vec2 o=vec2(float(i),float(j));vec2 rv=o+.5+.4*sin(T*.25+6.2832*vec2(h(li+o),h(li+o+19.)))-lf;float dd=dot(rv,rv);
+      vec2 lq=q*1.7+1.1*vec2(n(q*.6+3.),n(q*.6+11.))+vec2(T*.03,0.),li=floor(lq),lf=fract(lq);float d1=9.,d2=9.;
+      for(int j=-1;j<=1;j++)for(int i=-1;i<=1;i++){vec2 o=vec2(float(i),float(j));vec2 rv=o+.5+.45*sin(T*.25+6.2832*vec2(h(li+o),h(li+o+19.)))-lf;float dd=dot(rv,rv);
         if(dd<d1){d2=d1;d1=dd;}else if(dd<d2)d2=dd;}
-      float seam=sqrt(d2)-sqrt(d1);
-      temp=max(temp,smoothstep(.05+.012*hit,.0,seam)*smoothstep(1.5,2.2,rr)*smoothstep(14.,5.,hit)*(.75+.45*B)*(.7+.5*n(q*.8+T*.05))*smoothstep(.3,.6,n(q*.35+3.)));
+      float seam=sqrt(d2)-sqrt(d1),lo=n(q*.4+3.),aa=.012*hit;
+      pm=smoothstep(.5,.64,lo)*smoothstep(1.7,2.4,rr)*smoothstep(15.,6.,hit);
+      /* the crust is thin or gone where lava wells up, and those spots wander */
+      float up=smoothstep(.5,.85,n(q*.9+vec2(T*.06,-T*.04)))*(.6+.6*B);
+      float plate=smoothstep(0.,.14+.5*up+aa,seam);
+      float pl=pm*mix(1.+.3*up,.13+.1*n(lq*2.5),plate)*(.8+.4*n(q*.8+T*.05))*(.8+.45*B);
+      /* cooling rock around the pools: an irregular web of dim cracks that brighten toward the lava */
+      float cv=n(q*1.3+7.),cw2=(.012+.035*cv*cv)*(1.+.6*B)+aa;
+      float crack=smoothstep(cw2,cw2*.25,seam)*(1.-pm)*(.1+.26*smoothstep(.3,.5,lo))*smoothstep(.25,.6,cv+.4*lo)*smoothstep(2.,2.9,rr)*smoothstep(13.,4.,hit);
+      temp=max(temp,max(pl*.95,crack));
     }
+    /* fine ropy texture on the rock up close */
+    nr=normalize(nr+vec3(n(q*34.)-.5,0.,n(q*34.+9.)-.5)*.35*smoothstep(10.,2.,hit));
     /* light: cold moonlight, the crater's orange glow, and the lava lighting the rock beside it */
     vec3 L1=normalize(vec3(-.6,.55,-.45));
     vec3 lv=LC-P;float dl=max(dot(nr,normalize(lv)),0.)/(1.+dot(lv,lv)*1.2);
-    float near=smoothstep(.6,.0,sv)*smoothstep(.24,.34,rr)*smoothstep(2.4,1.,rr)*act*(1.3-rr*.45);
-    vec3 lit=vec3(.06,.045,.06)+vec3(.2,.21,.32)*max(dot(nr,L1),0.)*2.8+hotC(.8)*dl*lamp*2.2+hotC(.6)*near*.55*(.8+.5*B);
+    float near=smoothstep(wr+.32,wr*.8,abs(xa))*ext*heat*.8+pm*.5;
+    vec3 lit=vec3(.06,.045,.06)+vec3(.2,.21,.32)*max(dot(nr,L1),0.)*2.8+hotC(.8)*dl*lamp*2.2+hotC(.6)*near*.6*(.8+.5*B);
     c=alb*lit;
-    c=mix(c,hotC(temp)*1.15,smoothstep(.05,.35,temp));
+    c=mix(c,hotC(temp)*(1.+.5*temp),smoothstep(.04,.3,temp));
     /* haze */
     c=mix(c,vec3(.11,.03,.02),1.-exp(-hit*.07));
   }
   /* glow hanging in the air over the crater */
   vec2 dq=(p-cs)*vec2(1.,2.2)/ks;
   c+=hotC(1.)*.45*exp(-dot(dq,dq)*4.)*(.7+.6*B+.4*BT);
-  /* lava bombs in 3D: a steady fountain, plus a burst on each kick; hidden behind the mountain */
+  /* the lava fountain: a bright turbulent jet at the vent and a dense spray of clots on ballistic arcs.
+     It surges taller with the bass and on every kick. Hidden where the near side of the mountain is in front of it. */
   float zh=hit>0.?hit*dot(rd,f):1e9;
-  for(int i=0;i<26;i++){
-    float fi=float(i),life,cy,amp=1.;
-    if(i<16){float ph=T*.42+h(vec2(fi,1.));life=fract(ph);cy=floor(ph);}
-    else{float tsb=BT>.02?-log(BT)/7.67:9.;life=tsb/1.6;cy=mod(BC,61.)+fi*.1;amp=1.25;if(life>1.)continue;}
-    vec3 v=vec3((h(vec2(fi,cy))-.5)*1.3,1.3+1.0*h(vec2(cy,fi)),(h(vec2(cy+3.,fi))-.5)*1.3)*amp*(.85+.25*B);
-    float tt=life*1.7,t0=max(tt-.07,0.);
-    vec3 b1=LC+v*tt-vec3(0.,1.1*tt*tt,0.),b0=LC+v*t0-vec3(0.,1.1*t0*t0,0.);
-    if(b1.y<vH(b1.xz))continue;
-    float z1,z0;vec2 s1=vProj(b1,ro,f,r,u,FL,z1),s0=vProj(b0,ro,f,r,u,FL,z0);
-    if(z1>zh)continue;
-    vec2 sa=p-s0,sb=s1-s0;vec2 e=sa-sb*clamp(dot(sa,sb)/max(dot(sb,sb),1e-8),0.,1.);
-    float rad=.014*FL/z1;
-    c+=hotC(1.2-life*.8)*(1.-life*.7)*rad*rad*.6/(dot(e,e)+rad*rad*.25);
+  if(zh>zc-.2){
+    vec2 wf=vec2(w.x,w.y+.04)/(.85+.35*B+.2*BT);
+    float jy=wf.y/1.15,jw=.03+.17*max(jy,0.);
+    float turb=fbm(vec2(wf.x*9.,wf.y*4.5-T*6.5));
+    float jet=exp(-wf.x*wf.x/(jw*jw))*smoothstep(1.,0.,jy)*smoothstep(-.03,.04,wf.y)*(.3+1.9*turb*turb);
+    vec3 fc=hotC(1.45-jy*.7)*jet*2.;
+    fc+=vFount(wf,1.3,3.,.62)+vFount(wf,1.75,17.,.46)+vFount(wf,2.15,41.,.34)+vFount(wf,2.5,59.,.24);
+    c+=fc*(.75+.5*B);
+  }
+  /* on each kick a burst of big lava bombs flies out in 3D, trailing fire; they vanish behind the mountain */
+  if(tsb<1.6){
+    float life=tsb/1.6,cy=mod(BC,61.);
+    for(int i=0;i<10;i++){
+      float fi=float(i);
+      vec3 v=vec3((h(vec2(fi,cy))-.5)*1.7,1.6+1.3*h(vec2(cy,fi)),(h(vec2(cy+3.,fi))-.5)*1.7)*(.9+.25*B);
+      float tt=life*1.7,t0=max(tt-.14,0.);
+      vec3 b1=LC+v*tt-vec3(0.,1.1*tt*tt,0.),b0=LC+v*t0-vec3(0.,1.1*t0*t0,0.);
+      if(b1.y<vH(b1.xz))continue;
+      float z1,z0;vec2 s1=vProj(b1,ro,f,r,u,FL,z1),s0=vProj(b0,ro,f,r,u,FL,z0);
+      if(z1>zh)continue;
+      vec2 sa=p-s0,sb=s1-s0;float hc=clamp(dot(sa,sb)/max(dot(sb,sb),1e-8),0.,1.);vec2 e=sa-sb*hc;
+      float rad=.02*FL/z1*(.35+.65*hc);
+      c+=hotC(1.3-life*.8)*(1.-life*.7)*(.25+.75*hc*hc)*rad*rad*.7/(dot(e,e)+rad*rad*.25);
+    }
   }
   /* embers drifting up, more with the highs */
   vec2 eg=vec2(w.x*4.,w.y*2.5-T*.7);vec2 ei=floor(eg),ef=fract(eg)-.5;
