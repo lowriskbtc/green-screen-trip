@@ -143,8 +143,8 @@ body.dragging #drop{display:grid}
   <div class="seg" id="rotList" style="--n:4"></div>
   <div class="arow"><label class="chk"><input id="autoPal" type="checkbox"> Switch colours every</label><select id="autoPalN" class="mini" aria-label="Beats between colour changes"></select><span>beats</span></div>
   <div class="row" style="margin-top:12px"><button id="fsBtn">Fullscreen</button></div>
-  <p class="help"><kbd>1</kbd>–<kbd>9</kbd>, <kbd>0</kbd>, <kbd>-</kbd>, <kbd>=</kbd>, <kbd>R</kbd>, <kbd>W</kbd>, <kbd>Y</kbd>, <kbd>A</kbd>, <kbd>L</kbd>, <kbd>I</kbd>, <kbd>T</kbd>, <kbd>S</kbd>, <kbd>N</kbd>, <kbd>G</kbd>, <kbd>P</kbd>, <kbd>E</kbd> scenes · <kbd>B</kbd> tap tempo · <kbd>U</kbd> like/subscribe pop-up · <kbd>M</kbd> mirror · <kbd>V</kbd> canvas · <kbd>C</kbd> colours · <kbd>O</kbd> output · <kbd>H</kbd> hide · <kbd>F</kbd> fullscreen · <kbd>Space</kbd> play/pause. Controls fade while music plays; move the mouse to bring them back. For a live stream: press Live input and pick his audio interface, go fullscreen, then in OBS add a Window Capture of this browser with a Chroma Key filter (green or blue), layered above the camera. Full picture mode goes below the camera instead.</p>
-  <p class="ver">Version 4.26 (test: split scenes)</p>
+  <p class="help"><kbd>1</kbd>–<kbd>9</kbd>, <kbd>0</kbd>, <kbd>-</kbd>, <kbd>=</kbd>, <kbd>R</kbd>, <kbd>W</kbd>, <kbd>Y</kbd>, <kbd>A</kbd>, <kbd>L</kbd>, <kbd>I</kbd>, <kbd>T</kbd>, <kbd>S</kbd>, <kbd>N</kbd>, <kbd>G</kbd>, <kbd>P</kbd>, <kbd>E</kbd>, <kbd>X</kbd> scenes · <kbd>B</kbd> tap tempo · <kbd>U</kbd> like/subscribe pop-up · <kbd>M</kbd> mirror · <kbd>V</kbd> canvas · <kbd>C</kbd> colours · <kbd>O</kbd> output · <kbd>H</kbd> hide · <kbd>F</kbd> fullscreen · <kbd>Space</kbd> play/pause. Controls fade while music plays; move the mouse to bring them back. For a live stream: press Live input and pick his audio interface, go fullscreen, then in OBS add a Window Capture of this browser with a Chroma Key filter (green or blue), layered above the camera. Full picture mode goes below the camera instead.</p>
+  <p class="ver">Version 4.26 (test: split scenes + Volcano)</p>
 </aside>
 <div id="toast" role="status"></div>
 <div id="micDlg" role="dialog" aria-modal="true" aria-labelledby="micDlgT" hidden><div class="box"><h2 id="micDlgT"></h2><div id="micDlgB"></div><div class="row"><button id="micDlgGo" class="go"></button><a id="micDlgLink" class="go btnlink" hidden target="_blank" rel="noopener" href="https://lowriskbtc.github.io/green-screen-trip/">Open the live site</a><button id="micDlgX">Close</button></div></div></div>
@@ -1513,9 +1513,131 @@ vec3 aztecS(vec2 p){
   }
   return c*1.15;
 }
+/* Volcano: a cone under an ash-cloud sky, lava rivers pulsing down its slopes, a smoke plume lit from the crater,
+   lava bombs arcing out (a fresh burst on each kick), embers on the highs, lightning in the plume, a cracked lava lake. */
+vec3 hotC(float t){t=clamp(t,0.,1.5);return vec3(1.,.22,.02)*smoothstep(0.,.45,t)+vec3(0.,.45,.1)*smoothstep(.35,.8,t)+vec3(0.,.25,.5)*smoothstep(.8,1.3,t);}
+/* 3D volcano: a cone with eroded gullies, a lava-filled crater, rivers of lava in some of the gullies */
+float vH(vec2 q){
+  float r=length(q),an=atan(q.y,q.x);
+  float h0=1.55*exp(-pow(r/1.15,1.35))-.38*smoothstep(.3,.0,r);
+  float g=abs(sin(an*7.+1.5*n(q*1.2)+.3*r));
+  h0-=.08*(1.-g)*smoothstep(.3,.6,r)*smoothstep(2.6,1.,r);
+  return h0+.05*(n(q*3.)-.5)+.018*(n(q*7.5)-.5);
+}
+vec2 vProj(vec3 w,vec3 ro,vec3 f,vec3 r,vec3 u,float fl,out float z){vec3 v=w-ro;z=dot(v,f);return vec2(dot(v,r),dot(v,u))*fl/max(z,.01);}
+vec3 volS(vec2 p){
+  float pt=1.+.6*smoothstep(1.,.56,R.x/R.y);p*=pt;
+  /* camera: low on the plain, drifting slowly */
+  float ca=.22*sin(T*.03);
+  vec3 ro=vec3(6.8*sin(ca),.75+.08*sin(T*.07),-6.8*cos(ca)),ta=vec3(0.,1.05,0.);
+  vec3 f=normalize(ta-ro),r=normalize(vec3(f.z,0.,-f.x)),u=cross(f,r);
+  const float FL=1.55;
+  float zc;vec2 cs=vProj(vec3(0.,1.3,0.),ro,f,r,u,FL,zc);
+  float ks=FL/zc;                        /* screen units per world unit at the crater */
+  vec2 w=(p-cs)/ks;                       /* world-sized coordinates around the crater */
+  /* heat shimmer over the crater */
+  float hz=smoothstep(.5,0.,abs(w.x))*smoothstep(.0,.15,w.y)*smoothstep(1.4,.4,w.y);
+  p.x+=hz*.0035*(1.+B)*sin(p.y*80.-T*9.);
+  vec3 rd=normalize(p.x*r+p.y*u+FL*f);
+  /* sky: deep red glow low down, stars, an ash ceiling lit from below */
+  vec3 c=mix(vec3(.16,.035,.025),vec3(.012,.006,.02),smoothstep(-.05,.45,p.y));
+  vec2 sg=floor(p*90.),sf=fract(p*90.)-.5;
+  c+=vec3(.8,.7,.6)*step(.986,h(sg+3.))*smoothstep(.15,0.,length(sf))*smoothstep(.1,.35,p.y)*(.4+.3*sin(T*2.+h(sg)*30.));
+  float ash=fbm(vec2(p.x*1.8-T*.02,p.y*2.6-T*.04));
+  c=mix(c,mix(vec3(.05,.03,.03),vec3(.55,.16,.04)*(.6+.8*B),exp(-abs(p.x-cs.x)*1.8)*smoothstep(.65,.15,p.y))*(.5+.8*ash),smoothstep(.15,.5,p.y+ash*.3)*.9);
+  /* the plume: billowing smoke rising and widening, lit orange from the crater */
+  if(w.y>0.){
+    float py=w.y;
+    float wdt=.22+py*.85+.12*B;
+    float dx=w.x-.25*sin(py*.9-T*.3)*py*.6;
+    vec2 q=vec2(dx/wdt*1.1,py*.75-T*.3);
+    float d=fbm(q*2.+vec2(0.,fbm(q*1.5+T*.05)));
+    float m=smoothstep(1.05,.3,abs(dx)/wdt+(1.-d)*.55)*smoothstep(0.,.06,py);
+    vec3 pc=mix(vec3(.05,.04,.04),vec3(.3,.24,.22),d*d*1.3)*(.7+.6*smoothstep(.0,.25,dx/wdt+.1));
+    pc+=hotC(.9)*exp(-py*1.)*(.9+.8*B)*d*1.4;
+    pc+=vec3(1.,.35,.08)*.22*exp(-py*.7)*smoothstep(.3,.9,d)*(1.+M);
+    c=mix(c,pc,m*.95);
+    if(mod(BC,4.)<.5&&BT>.05&&py>.2&&py<1.3){
+      float yy=py*8.,i0=floor(yy),fr=fract(yy),sd=mod(BC,97.);
+      float bx=mix(h(vec2(i0,sd))-.5,h(vec2(i0+1.,sd))-.5,fr)*.22+.08*(h(vec2(sd,2.))-.5)*py*2.;
+      c+=vec3(.75,.65,1.)*.0009/(abs(w.x-bx)*ks+.0012)*BT*m;
+    }
+  }
+  /* march the terrain */
+  float t=.5,hit=-1.;
+  for(int i=0;i<90;i++){
+    vec3 P=ro+rd*t;float dh=P.y-vH(P.xz);
+    if(dh<.002*t){hit=t;break;}
+    t+=dh*.45;if(t>30.)break;
+  }
+  vec3 LC=vec3(0.,1.32,0.);
+  float lamp=1.2+B+.5*BT;
+  if(hit>0.){
+    vec3 P=ro+rd*hit;vec2 q=P.xz;float rr=length(q),an=atan(q.y,q.x);
+    vec2 e=vec2(.004+.002*hit,0.);
+    vec3 nr=normalize(vec3(vH(q-e.xy)-vH(q+e.xy),2.*e.x,vH(q-e.yx)-vH(q+e.yx)));
+    /* rock: dark basalt, ash-grey on the upper slopes */
+    float rk=n(q*9.)*.5+n(q*23.)*.3+n(q*60.)*.2;
+    vec3 alb=mix(vec3(.12,.095,.085),vec3(.24,.21,.2),smoothstep(.6,1.2,P.y)*.6)*(.55+.9*rk);
+    /* lava in some gullies: which gully, how hot, pulses of fresh lava running down */
+    float gs=an*7.+1.5*n(q*1.2)+.3*rr,gi=floor(gs/3.1416+.5);
+    float act=step(.42,h(vec2(gi,3.)));
+    float sv=abs(sin(gs));
+    float core=smoothstep(.22,.0,sv)*smoothstep(.24,.34,rr)*smoothstep(2.4,1.,rr)*act;
+    float flow=.65+.35*sin(rr*16.-T*3.2+gi*2.);
+    float temp=core*(1.35-rr*.45)*flow*(.8+.5*B);
+    /* the crater is a churning lava pool */
+    float pool=smoothstep(.26,.18,rr)*smoothstep(1.3,1.22,P.y);
+    temp=max(temp,pool*(1.05+.25*n(q*14.+T*.6)+.2*B));
+    /* the plain: old lava crust with glowing cracks, fading with distance */
+    if(rr>1.5){
+      vec2 lq=q*1.7+vec2(T*.03,0.),li=floor(lq),lf=fract(lq);float d1=9.,d2=9.;
+      for(int j=-1;j<=1;j++)for(int i=-1;i<=1;i++){vec2 o=vec2(float(i),float(j));vec2 rv=o+.5+.4*sin(T*.25+6.2832*vec2(h(li+o),h(li+o+19.)))-lf;float dd=dot(rv,rv);
+        if(dd<d1){d2=d1;d1=dd;}else if(dd<d2)d2=dd;}
+      float seam=sqrt(d2)-sqrt(d1);
+      temp=max(temp,smoothstep(.05+.012*hit,.0,seam)*smoothstep(1.5,2.2,rr)*smoothstep(14.,5.,hit)*(.75+.45*B)*(.7+.5*n(q*.8+T*.05))*smoothstep(.3,.6,n(q*.35+3.)));
+    }
+    /* light: cold moonlight, the crater's orange glow, and the lava lighting the rock beside it */
+    vec3 L1=normalize(vec3(-.6,.55,-.45));
+    vec3 lv=LC-P;float dl=max(dot(nr,normalize(lv)),0.)/(1.+dot(lv,lv)*1.2);
+    float near=smoothstep(.6,.0,sv)*smoothstep(.24,.34,rr)*smoothstep(2.4,1.,rr)*act*(1.3-rr*.45);
+    vec3 lit=vec3(.06,.045,.06)+vec3(.2,.21,.32)*max(dot(nr,L1),0.)*2.8+hotC(.8)*dl*lamp*2.2+hotC(.6)*near*.55*(.8+.5*B);
+    c=alb*lit;
+    c=mix(c,hotC(temp)*1.15,smoothstep(.05,.35,temp));
+    /* haze */
+    c=mix(c,vec3(.11,.03,.02),1.-exp(-hit*.07));
+  }
+  /* glow hanging in the air over the crater */
+  vec2 dq=(p-cs)*vec2(1.,2.2)/ks;
+  c+=hotC(1.)*.45*exp(-dot(dq,dq)*4.)*(.7+.6*B+.4*BT);
+  /* lava bombs in 3D: a steady fountain, plus a burst on each kick; hidden behind the mountain */
+  float zh=hit>0.?hit*dot(rd,f):1e9;
+  for(int i=0;i<26;i++){
+    float fi=float(i),life,cy,amp=1.;
+    if(i<16){float ph=T*.42+h(vec2(fi,1.));life=fract(ph);cy=floor(ph);}
+    else{float tsb=BT>.02?-log(BT)/7.67:9.;life=tsb/1.6;cy=mod(BC,61.)+fi*.1;amp=1.25;if(life>1.)continue;}
+    vec3 v=vec3((h(vec2(fi,cy))-.5)*1.3,1.3+1.0*h(vec2(cy,fi)),(h(vec2(cy+3.,fi))-.5)*1.3)*amp*(.85+.25*B);
+    float tt=life*1.7,t0=max(tt-.07,0.);
+    vec3 b1=LC+v*tt-vec3(0.,1.1*tt*tt,0.),b0=LC+v*t0-vec3(0.,1.1*t0*t0,0.);
+    if(b1.y<vH(b1.xz))continue;
+    float z1,z0;vec2 s1=vProj(b1,ro,f,r,u,FL,z1),s0=vProj(b0,ro,f,r,u,FL,z0);
+    if(z1>zh)continue;
+    vec2 sa=p-s0,sb=s1-s0;vec2 e=sa-sb*clamp(dot(sa,sb)/max(dot(sb,sb),1e-8),0.,1.);
+    float rad=.014*FL/z1;
+    c+=hotC(1.2-life*.8)*(1.-life*.7)*rad*rad*.6/(dot(e,e)+rad*rad*.25);
+  }
+  /* embers drifting up, more with the highs */
+  vec2 eg=vec2(w.x*4.,w.y*2.5-T*.7);vec2 ei=floor(eg),ef=fract(eg)-.5;
+  float eh=h(ei+7.);
+  if(eh>.82-.12*H&&w.y>-.1){
+    vec2 eo=vec2(.3*sin(T*1.3+eh*40.),.3*cos(T*.9+eh*20.));
+    c+=hotC(1.)*smoothstep(.09,0.,length(ef-eo))*exp(-abs(w.x)*.8)*(.4+.8*H);
+  }
+  return c;
+}
 void main(){
   vec2 p=(gl_FragCoord.xy-.5*R)/R.y;
-  vec3 c=SC<.5?kal(p):SC<1.5?tun(p):SC<2.5?spi(p):SC<3.5?melt(p):SC<4.5?fra(p):SC<5.5?cor(p):SC<6.5?por(p):SC<7.5?chip(p):SC<8.5?tor(p):SC<9.5?gal(p):SC<10.5?road(p):SC<11.5?stl(p):SC<12.5?rainS(p):SC<13.5?wrpS():SC<14.5?hypS(p):SC<15.5?rdS(p):SC<16.5?oilS(p):SC<17.5?fireS(p):SC<18.5?stormS(p):SC<19.5?stageS(p):SC<20.5?logoS(p):SC<21.5?visS(p):SC<22.5?roomS(p):aztecS(p);
+  vec3 c=SC<.5?kal(p):SC<1.5?tun(p):SC<2.5?spi(p):SC<3.5?melt(p):SC<4.5?fra(p):SC<5.5?cor(p):SC<6.5?por(p):SC<7.5?chip(p):SC<8.5?tor(p):SC<9.5?gal(p):SC<10.5?road(p):SC<11.5?stl(p):SC<12.5?rainS(p):SC<13.5?wrpS():SC<14.5?hypS(p):SC<15.5?rdS(p):SC<16.5?oilS(p):SC<17.5?fireS(p):SC<18.5?stormS(p):SC<19.5?stageS(p):SC<20.5?logoS(p):SC<21.5?visS(p):SC<22.5?roomS(p):SC<23.5?aztecS(p):volS(p);
   if(abs(SC-13.)>.5)c=1.-exp(-max(c,0.)*1.35);
   gl_FragColor=vec4(c,1.);
 }
@@ -1778,14 +1900,14 @@ void main(){
 <script>
 {
 const $=id=>document.getElementById(id);
-const SCENES=['Mandala','Tunnel','Spiral','Melt','Fractal','Coral','Portal','Circuit','Torus','Galaxy','Rainbow Highway','Stealie','Rain','Warp','Hyperbolic','Alive','Oil','Fire','Storm','Stage','Logo','Visionary','Trip Room','Aztec Eye'];
+const SCENES=['Mandala','Tunnel','Spiral','Melt','Fractal','Coral','Portal','Circuit','Torus','Galaxy','Rainbow Highway','Stealie','Rain','Warp','Hyperbolic','Alive','Oil','Fire','Storm','Stage','Logo','Visionary','Trip Room','Aztec Eye','Volcano'];
 const ASPECTS=['Fill window','16:9','9:16'];
 const MIRRORS=['Off','Mirror','Quad'];
 /* best mirror per scene: Mandala Off, Tunnel Quad, Spiral Off, Melt Mirror, Fractal Mirror, Coral Mirror, Portal Off, Circuit Off, Torus Quad */
-const BEST_MIR=[0,2,0,1,1,1,0,0,2,0,0,0,0,1,0,0,1,0,0,0,0,0,0,0];
+const BEST_MIR=[0,2,0,1,1,1,0,0,2,0,0,0,0,1,0,0,1,0,0,0,0,0,0,0,0];
 const mir=()=>S.mirAuto?BEST_MIR[S.scene]:S.mirror;
 /* best [trails, glow, speed] per scene; see SOP.md for the reasoning */
-const BEST_FX=[[.35,.6,.9],[.55,.55,1.1],[.5,.6,1],[.65,.5,.8],[.45,.75,1],[.25,.35,.8],[.6,.8,1],[.2,.65,.9],[.4,.55,.9],[.55,.65,1.1],[.25,.75,1.15],[.2,.55,.9],[.35,.85,1],[.1,.35,1],[.2,.45,1],[.15,.45,1],[.1,.45,1],[.1,.6,1],[.2,.7,1],[.12,.75,1],[.08,.35,1],[.15,.6,1],[.12,.7,1],[.08,.45,1]];
+const BEST_FX=[[.35,.6,.9],[.55,.55,1.1],[.5,.6,1],[.65,.5,.8],[.45,.75,1],[.25,.35,.8],[.6,.8,1],[.2,.65,.9],[.4,.55,.9],[.55,.65,1.1],[.25,.75,1.15],[.2,.55,.9],[.35,.85,1],[.1,.35,1],[.2,.45,1],[.15,.45,1],[.1,.45,1],[.1,.6,1],[.2,.7,1],[.12,.75,1],[.08,.35,1],[.15,.6,1],[.12,.7,1],[.08,.45,1],[.15,.6,1]];
 const fxFor=i=>{const m=S.fxMan&&S.fxMan[i];return !S.fxAuto&&m?m:BEST_FX[i]};
 let fxScene=-1;
 const applyFx=()=>{const f=fxFor(S.scene);S.trails=f[0];S.glow=f[1];S.speed=f[2];fxScene=S.scene};
@@ -2278,6 +2400,7 @@ addEventListener('keydown',e=>{
   else if(k==='g'){S.scene=21;sync()}
   else if(k==='p'){S.scene=22;sync()}
   else if(k==='e'){S.scene=23;sync()}
+  else if(k==='x'){S.scene=24;sync()}
   else if(k==='b'){bgTap()}
   else if(k==='u'){ctaPend=performance.now()}
   else if(k==='v'){S.aspect=(S.aspect+1)%3;sync();resize()}
