@@ -144,10 +144,10 @@ body.dragging #drop{display:grid}
   <div class="arow"><label class="chk"><input id="autoPal" type="checkbox"> Switch colours every</label><select id="autoPalN" class="mini" aria-label="Beats between colour changes"></select><span>beats</span></div>
   <div class="row" style="margin-top:12px"><button id="fsBtn">Fullscreen</button></div>
   <p class="help"><kbd>1</kbd>–<kbd>9</kbd>, <kbd>0</kbd>, <kbd>-</kbd>, <kbd>=</kbd>, <kbd>R</kbd>, <kbd>W</kbd>, <kbd>Y</kbd>, <kbd>A</kbd>, <kbd>L</kbd>, <kbd>I</kbd>, <kbd>T</kbd>, <kbd>S</kbd>, <kbd>N</kbd>, <kbd>G</kbd>, <kbd>P</kbd>, <kbd>E</kbd>, <kbd>X</kbd> scenes · <kbd>B</kbd> tap tempo · <kbd>U</kbd> like/subscribe pop-up · <kbd>M</kbd> mirror · <kbd>V</kbd> canvas · <kbd>C</kbd> colours · <kbd>O</kbd> output · <kbd>H</kbd> hide · <kbd>F</kbd> fullscreen · <kbd>Space</kbd> play/pause. Controls fade while music plays; move the mouse to bring them back. For a live stream: press Live input and pick his audio interface, go fullscreen, then in OBS add a Window Capture of this browser with a Chroma Key filter (green or blue), layered above the camera. Full picture mode goes below the camera instead.</p>
-  <p class="ver">Version 4.26</p>
+  <p class="ver">Version 4.27 (test: Bluetooth)</p>
 </aside>
 <div id="toast" role="status"></div>
-<div id="micDlg" role="dialog" aria-modal="true" aria-labelledby="micDlgT" hidden><div class="box"><h2 id="micDlgT"></h2><div id="micDlgB"></div><div class="row"><button id="micDlgGo" class="go"></button><a id="micDlgLink" class="go btnlink" hidden target="_blank" rel="noopener" href="https://lowriskbtc.github.io/green-screen-trip/">Open the live site</a><button id="micDlgX">Close</button></div></div></div>
+<div id="micDlg" role="dialog" aria-modal="true" aria-labelledby="micDlgT" hidden><div class="box"><h2 id="micDlgT"></h2><div id="micDlgB"></div><div class="row"><button id="micDlgGo" class="go"></button><button id="micDlgGo2" hidden></button><a id="micDlgLink" class="go btnlink" hidden target="_blank" rel="noopener" href="https://lowriskbtc.github.io/green-screen-trip/">Open the live site</a><button id="micDlgX">Close</button></div></div></div>
 <div id="drop">Drop a song to play it</div>
 <script id="fs" type="x-shader/x-fragment">
 #extension GL_OES_standard_derivatives : enable
@@ -2072,6 +2072,8 @@ const ro=new ResizeObserver(resize);ro.observe(document.body);
 const au=$('au');let ac,an,sink,mediaNode,stream,streamNode,demo,mode='idle';
 const fbuf=new Uint8Array(1024);
 let lv=null,bf=null;
+/* narrow: the input is a phone-call-quality mic (a Bluetooth headset in call mode): no real bass, so the beat is read from the low mids */
+let narrow=false,btWarned='',bL=.3,lmL=0;
 const ensureAC=()=>{
   if(!ac){ac=new(window.AudioContext||window.webkitAudioContext)();an=ac.createAnalyser();an.fftSize=2048;an.smoothingTimeConstant=.72;sink=ac.createGain();sink.gain.value=0;an.connect(sink);sink.connect(ac.destination)}
   if(ac.state==='suspended')ac.resume();
@@ -2210,18 +2212,36 @@ $('fileBtn').onclick=()=>{ensureAC();$('file').click()};
 $('file').onchange=e=>playFile(e.target.files[0]);
 
 const useStream=(st,btn,msg)=>{
-  stopAll();lv=null;stream=st;streamNode=ac.createMediaStreamSource(st);streamNode.connect(an);setMode('stream',btn,msg);
+  stopAll();lv=null;narrow=false;bL=.3;lmL=0;stream=st;streamNode=ac.createMediaStreamSource(st);streamNode.connect(an);setMode('stream',btn,msg);
   st.getAudioTracks()[0].onended=()=>{if(mode==='stream'){stopAll();setMode('idle',null,'Capture ended. Idle drift.')}};
 };
 /* mic help: a box on the page that explains what to do and has a button that asks the browser again */
-const micDlg=(title,html,go,link)=>{
+const micDlg=(title,html,go,link,go2)=>{
   $('micDlgT').textContent=title;$('micDlgB').innerHTML=html;
   $('micDlgGo').hidden=!go;if(go){$('micDlgGo').textContent=go[0];$('micDlgGo').onclick=()=>{$('micDlg').hidden=true;go[1]()}}
+  $('micDlgGo2').hidden=!go2;if(go2){$('micDlgGo2').textContent=go2[0];$('micDlgGo2').onclick=()=>{$('micDlg').hidden=true;go2[1]()}}
   $('micDlgLink').hidden=!link;$('micDlg').hidden=false;
 };
 $('micDlgX').onclick=()=>{$('micDlg').hidden=true};
 $('micDlg').onclick=e=>{if(e.target===$('micDlg'))$('micDlg').hidden=true};
 const getMic=d=>navigator.mediaDevices.getUserMedia({audio:{deviceId:d?{exact:d}:undefined,echoCancellation:false,noiseSuppression:false,autoGainControl:false}});
+/* a Bluetooth headset's mic runs in phone-call mode: it filters out the bass, turns the music in the headphones into
+   call quality, and can't hear what's playing in your ears anyway. Say so once, and offer the built-in mic. */
+const checkBT=(tr,devs)=>{
+  const st=tr.getSettings?tr.getSettings():{},lab=tr.label||'';
+  const bt=/bluetooth|hands.?free|airpods|buds|headset|hfp|sco/i.test(lab)&&!/wired|earpiece/i.test(lab);
+  narrow=bt||(st.sampleRate>0&&st.sampleRate<=16000);
+  if(!narrow||btWarned===lab)return;btWarned=lab;
+  const alt=(devs||[]).find(d=>d.deviceId!=='default'&&d.deviceId!=='communications'&&/speaker|built.?in|internal|bottom|macbook|phone|microphone array/i.test(d.label)&&!/bluetooth|hands.?free|airpods|buds|headset/i.test(d.label));
+  micDlg('Bluetooth headset mic','<p>The '+(TOUCH?'phone':'computer')+' is listening through your Bluetooth headset\'s mic. While a headset mic is on, the headset switches to phone-call mode: music in the headphones sounds low quality and the bass is cut. The headset mic also can\'t hear music that\'s playing in your ears.</p><p><b>Best:</b> play the song in the visualizer with <b>Song file</b>. The mic turns off, the headset goes back to full quality, and the visuals read the music directly, bass and all.</p>'+(alt?'<p><b>Or:</b> use the '+(TOUCH?'phone\'s own':'built-in')+' mic, with the music on a speaker.</p>':'')+'<p>If you stay on the headset mic, the visuals follow the low mids so they still pulse.</p>',
+    ['Play a song file instead',()=>{stopAll();setMode('idle',null,'Mic off. Pick a song to play.');ensureAC();$('file').click()}],null,
+    alt?['Use the '+(TOUCH?'phone\'s own':'built-in')+' mic',()=>{S.dev=alt.deviceId;save();openInput(alt.deviceId)}]:null);
+};
+/* headsets connecting or disconnecting can move the mic: check again */
+if(navigator.mediaDevices&&navigator.mediaDevices.addEventListener)navigator.mediaDevices.addEventListener('devicechange',async()=>{
+  if(mode!=='stream'||!stream)return;const tr=stream.getAudioTracks()[0];if(!tr||tr.readyState==='ended')return;
+  try{checkBT(tr,(await navigator.mediaDevices.enumerateDevices()).filter(d=>d.kind==='audioinput'))}catch(_){}
+});
 const openInput=async(id,again)=>{
   ensureAC();
   try{
@@ -2234,6 +2254,7 @@ const openInput=async(id,again)=>{
     const cur=tr.getSettings().deviceId,sel=$('dev');
     sel.innerHTML='';devs.forEach((d,i)=>{const o=document.createElement('option');o.value=d.deviceId;o.textContent=d.label||'Input '+(i+1);o.selected=d.deviceId===cur;sel.appendChild(o)});
     sel.hidden=devs.length<2;
+    checkBT(tr,devs);
   }catch(e){
     let m;const nm=e&&e.name,retry=['Try again',()=>openInput(S.dev)];
     if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia)m='This browser can\'t use the mic on this page. Open the https link (github.io) in Safari or Chrome.';
@@ -2418,6 +2439,10 @@ const RD_FK=[[.0545,.062],[.0367,.0649],[.029,.057],[.035,.065],[.039,.058],[.02
 let oilD=[[0,0,-9,0],[0,0,-9,0],[0,0,-9,.02]],oilBeat=0,oilT=0,op=0,fp=0,fireB=0,fireT=0,fireD=[0,0,-9,.1],fireF=[.5,.2,0,1],fireFt=-9,fireFs=0,gustA=0,oilN=0,oilF=[.5,.5,1,0],oilFt=-9,oilFs=0,ogP=0;
 let ctaNext=performance.now()+120000,ctaPend=0,ctaT=-1e9,ctaCur=0,ctaIdx=0,ctaBeat=0,lsT=-1e9,lsBeat=0,lgl=0,lglT=-1e9,lglBeat=0,lzCue=0,lzT=-1e9,lzBeat=0,pyT=-1e9,pyBeat=0,pyN=0,pyEnv=0,lastFlash=-1e9,flashUp=false,lgT=-1e9,lgBeat=0,lgN=0,lgEnv=0,fxNow=null,curSc=S.scene,curMi=mir(),prevSc=curSc,prevMi=curMi,xf=1,palNow=null,ft=1/60,lastAdj=0,ping=0,t=0,last=performance.now(),eB=0,eM=0,eH=0,bAvg=.2,beat=0,lastBeat=0,beats=0,hue=0,hueT=0;
 const band=(a,b)=>{let s=0;for(let i=a;i<b;i++)s+=fbuf[i];return s/(b-a)/255};
+/* bands are set in Hz, so they stay right at any sample rate (Bluetooth call mode runs at 8 or 16 kHz, not 48) */
+const binHz=()=>(ac?ac.sampleRate:48000)/(fbuf.length*2);
+const bandHz=(lo,hi)=>{const bw=binHz(),a=Math.max(1,Math.round(lo/bw)),b=Math.min(fbuf.length,Math.max(a+1,Math.round(hi/bw)));return band(Math.min(a,b-1),b)};
+const specBin=i=>Math.min(fbuf.length-1,Math.floor(46.875*400**(i/255)/binHz()));
 /* attack/release per 1/60 s, scaled by the frame time so slower frame rates don't hold the level up */
 let envDt=1/60;const env=(e,v)=>v>e?e+(v-e)*(1-Math.pow(.4,envDt*60)):e+(v-e)*(1-Math.pow(.88,envDt*60));
 const frame=now=>{
@@ -2432,7 +2457,11 @@ const frame=now=>{
   const live=mode!=='idle'&&an&&!(mode==='file'&&au.paused);
   if(live){
     an.getByteFrequencyData(fbuf);an.getByteTimeDomainData(wbuf);
-    const x=[band(2,8),band(8,93),band(93,465)];
+    const x=[bandHz(46.9,187.5),bandHz(187.5,2179.7),bandHz(2179.7,10898)];
+    /* a call-quality mic has no bass to speak of: if the bass band stays near silent while the low mids are busy,
+       or the mic is a Bluetooth headset, drive the bass from the low mids (the kick's knock) instead */
+    if(mode==='stream'){const lm=bandHz(180,800)*1.4;bL+=(x[0]-bL)*Math.min(1,dt*.4);lmL+=(lm-lmL)*Math.min(1,dt*.4);
+      if(narrow||(bL<.06&&lmL>.22))x[0]=lm;}
     if(S.autoLvl&&mode==='stream'){
       /* auto level: track each band's quiet floor and loud peak, then stretch that range to 0..1 */
       if(!lv)lv={f:x.map(v=>v*.85),p:x.map(v=>v+.12)};
@@ -2443,14 +2472,14 @@ const frame=now=>{
       });
       rb=n[0]*.7*S.sens;rm=n[1]*.7*S.sens;rh=n[2]*.7*S.sens;
       const f0=Math.min(...lv.f),rg=Math.max(Math.max(...lv.p)-f0,.1);
-      for(let i=0;i<256;i++)spec[i]=Math.min(255,Math.max(0,fbuf[Math.floor(2*400**(i/255))]/255-f0)/rg*190*S.sens);
+      for(let i=0;i<256;i++)spec[i]=Math.min(255,Math.max(0,fbuf[specBin(i)]/255-f0)/rg*190*S.sens);
     }else{
       /* the analyser reads in decibels, so a bassline keeps the bass band around 0.5 even between kicks:
          track that floor (falls fast, rises over ~3 s) and measure the bass above it, so the kick drum pumps */
       if(bf===null)bf=x[0]*.85;
       bf=x[0]<bf?bf+(x[0]-bf)*Math.min(1,dt*3):bf+(x[0]-bf)*dt*.35;
       rb=Math.max(0,x[0]-bf)/Math.max(1-bf,.3)*S.sens;rm=x[1]*S.sens*1.3;rh=x[2]*S.sens*2;
-      for(let i=0;i<256;i++)spec[i]=Math.min(255,fbuf[Math.floor(2*400**(i/255))]*S.sens);
+      for(let i=0;i<256;i++)spec[i]=Math.min(255,fbuf[specBin(i)]*S.sens);
     }
   }else{
     const s=now/1000;rb=.3+.2*Math.sin(s*1.7);rm=.3+.15*Math.sin(s*.9+1);rh=.2+.1*Math.sin(s*2.3);
