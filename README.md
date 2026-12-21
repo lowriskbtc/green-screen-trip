@@ -48,6 +48,7 @@ Open **https://lowriskbtc.github.io/green-screen-trip/** in Safari (iPhone/iPad)
   3. Point the bottom of the phone (where the mic is) toward the speakers. The Bass/Mids/Highs bars show what it hears.
   4. If you refused the mic by mistake: iPhone, tap **aA** in the address bar, then **Website Settings → Microphone → Allow**; Android, tap the icon left of the address, then **Permissions → Microphone**.
   The mic only works from the github.io link, not inside the Claude preview.
+- **Bluetooth headphones:** use **Song file** or **Demo beat**, not Phone mic. While a page listens through a Bluetooth headset's mic, the headset switches to phone-call mode: music in it sounds low quality and the bass is cut, and the headset mic can't hear music playing in your ears anyway. If it happens, the page says so and offers **Play a song file instead** (turns the mic off, so the headset goes back to full quality) or the phone's own mic; meanwhile the beat is read from the low mids so the visuals still pulse. Music from another app such as Spotify can't be read on a phone except through the mic, so play it on a speaker for Phone mic, or on a computer use Spotify in a Chrome tab with **Tab audio**.
 - The screen stays awake while sound is running.
 - Phones start in **Full picture**, and auto resolution keeps the heavy scenes (Fractal, Coral, Circuit) smooth. Lighter scenes look sharpest on older phones.
 - **iPhone:** if Demo beat or a song is silent, check the ring/silent switch.
