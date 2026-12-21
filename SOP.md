@@ -72,6 +72,9 @@ reaches it within 1–2 minutes, including on the streamer's machine.
    the box so hot air can rise through. All four only run
    while the scene is on screen or fading out (`need(n)` in the frame loop).
    A new scene of this kind needs its own buffer and a `need()` block.
+   **Hologram** is a particle scene: `HOLO` works out the dancer's joints on the CPU, shader `hvs` places every particle
+   from them (nothing is stored between frames, so no float textures are needed), and they are drawn into their own
+   buffer, which `holoS` in `fs` puts on the stage. New dance moves go in `HOLO`'s `MV` list, and their order in `ORD`.
 4. **Test** (Playwright with Chromium; swiftshader is fine):
    - simulation scenes (Warp, Alive, Oil, Fire) depend on frame time, and swiftshader
      runs at only a few frames per second, so drive them with a fixed 60 fps
@@ -115,6 +118,7 @@ reaches it within 1–2 minutes, including on the streamer's machine.
 | 22 | Trip Room | Off | A room seen in perspective: a mirror would split the window and the lamp down the middle |
 | 23 | Aztec Eye | Off | Already symmetric around its centre: a mirror would only double the mask's features |
 | 24 | Volcano | Off | A 3D landscape: a mirror would split the mountain down the middle |
+| 25 | Hologram | Off | A single figure: Mirror merges the dancer into a two-headed shape, Quad stands one on its head (sheet checked 2026-12-21) |
 
 All rows were checked against `tools/mirror-sheet.js` sheets on 2026-12-12.
 Re-run the sheet whenever you change a scene.
@@ -151,6 +155,7 @@ Values ease in during the transition.
 | 22 | Trip Room | .12 | .7 | 1 | A touch of trail smooths the rolling rug; strong glow sells the blacklight and the lava lamp without washing out the walls |
 | 23 | Aztec Eye | .08 | .45 | 1 | Crisp black outlines are the look, so very little trail; moderate glow lifts the neon without blurring the lines |
 | 24 | Volcano | .15 | .6 | 1 | A little trail smooths the flying lava bombs; medium glow makes the lava and crater bloom without hazing the night sky |
+| 25 | Hologram | 0 | .55 | 1 | The dancer carries its own motion trails; the feedback trail would only drag streaks from the bright portal toward the centre |
 
 ## Embedded images (Logo scene and like/subscribe pop-ups)
 The app stays one file, so its two images are embedded as data URIs in `index.html`
