@@ -119,6 +119,7 @@ reaches it within 1–2 minutes, including on the streamer's machine.
 | 23 | Aztec Eye | Off | Already symmetric around its centre: a mirror would only double the mask's features |
 | 24 | Volcano | Off | A 3D landscape: a mirror would split the mountain down the middle |
 | 25 | Hologram | Off | A single figure: Mirror merges the dancer into a two-headed shape, Quad stands one on its head (sheet checked 2026-12-21) |
+| 26 | Kaleidoscope | Off | It has its own exact mirrors: another one would cut a seam through the globe and the lattice (sheet checked 2026-12-22) |
 
 All rows were checked against `tools/mirror-sheet.js` sheets on 2026-12-12.
 Re-run the sheet whenever you change a scene.
@@ -156,6 +157,7 @@ Values ease in during the transition.
 | 23 | Aztec Eye | .08 | .45 | 1 | Crisp black outlines are the look, so very little trail; moderate glow lifts the neon without blurring the lines |
 | 24 | Volcano | .15 | .6 | 1 | A little trail smooths the flying lava bombs; medium glow makes the lava and crater bloom without hazing the night sky |
 | 25 | Hologram | 0 | .55 | 1 | The dancer carries its own motion trails; the feedback trail would only drag streaks from the bright portal toward the centre |
+| 26 | Kaleidoscope | .06 | .42 | 1 | Cut glass should stay crisp, so almost no trail; low glow keeps the bright gems from washing out |
 
 ## Embedded images (Logo scene and like/subscribe pop-ups)
 The app stays one file, so its two images are embedded as data URIs in `index.html`
