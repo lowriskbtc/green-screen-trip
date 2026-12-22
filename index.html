@@ -112,6 +112,7 @@ body.dragging #drop{display:grid}
   </div>
   <div class="lab">Scene</div>
   <div class="seg" id="scenes" style="--n:4"></div>
+  <div id="holoBox" hidden><div class="lab">Hologram: what he does</div><div class="seg" id="holo" style="--n:3"></div><div class="sub">Each ritual takes 128 beats, about a minute. Auto rotation waits for him to finish.</div></div>
   <div class="lab">Effects</div>
   <div class="seg" id="mirrors" style="--n:3"></div>
   <label class="chk"><input id="mirAuto" type="checkbox"> Auto: best mirror for each scene</label>
@@ -144,7 +145,7 @@ body.dragging #drop{display:grid}
   <div class="arow"><label class="chk"><input id="autoPal" type="checkbox"> Switch colours every</label><select id="autoPalN" class="mini" aria-label="Beats between colour changes"></select><span>beats</span></div>
   <div class="row" style="margin-top:12px"><button id="fsBtn">Fullscreen</button></div>
   <p class="help"><kbd>1</kbd>–<kbd>9</kbd>, <kbd>0</kbd>, <kbd>-</kbd>, <kbd>=</kbd>, <kbd>R</kbd>, <kbd>W</kbd>, <kbd>Y</kbd>, <kbd>A</kbd>, <kbd>L</kbd>, <kbd>I</kbd>, <kbd>T</kbd>, <kbd>S</kbd>, <kbd>N</kbd>, <kbd>G</kbd>, <kbd>P</kbd>, <kbd>E</kbd>, <kbd>X</kbd>, <kbd>D</kbd>, <kbd>K</kbd>, <kbd>Q</kbd>, <kbd>J</kbd> scenes · <kbd>B</kbd> tap tempo · <kbd>U</kbd> like/subscribe pop-up · <kbd>M</kbd> mirror · <kbd>V</kbd> canvas · <kbd>C</kbd> colours · <kbd>O</kbd> output · <kbd>H</kbd> hide · <kbd>F</kbd> fullscreen · <kbd>Space</kbd> play/pause. Controls fade while music plays; move the mouse to bring them back. For a live stream: press Live input and pick his audio interface, go fullscreen, then in OBS add a Window Capture of this browser with a Chroma Key filter (green or blue), layered above the camera. Full picture mode goes below the camera instead.</p>
-  <p class="ver">Version 4.32</p>
+  <p class="ver">Version 4.33</p>
 </aside>
 <div id="toast" role="status"></div>
 <div id="micDlg" role="dialog" aria-modal="true" aria-labelledby="micDlgT" hidden><div class="box"><h2 id="micDlgT"></h2><div id="micDlgB"></div><div class="row"><button id="micDlgGo" class="go"></button><button id="micDlgGo2" hidden></button><a id="micDlgLink" class="go btnlink" hidden target="_blank" rel="noopener" href="https://lowriskbtc.github.io/green-screen-trip/">Open the live site</a><button id="micDlgX">Close</button></div></div></div>
@@ -2111,7 +2112,7 @@ void main(){
    the part it belongs to (k) and the dancer's joints now and at four moments in the recent past (J), so it needs no float textures. */
 precision highp float;
 attribute vec4 s,k;
-uniform vec3 J[100];uniform vec4 AG,HA,HB,AU,S1,S2;uniform vec2 R;uniform float T,B,M,H,HUE,SX,KT,HI,PX;uniform vec3 PA,PB,PC,PD;
+uniform vec3 J[100];uniform vec4 AG,HA,HB,AU,S1,S2;uniform vec2 R;uniform float T,B,M,H,HUE,SX,KT,HI,PX;uniform vec3 PA,PB,PC,PD;uniform vec4 RC;   /* RC: the robe's colour, and how far it is on */
 varying vec3 vC;
 const float PI=3.14159265;
 vec3 pal(float t){return PA+PB*cos(6.28318*(PC*t+PD+HUE));}
@@ -2161,13 +2162,35 @@ vec3 aura(float m,vec3 rv,vec3 bk,out float br,out float hu){
     float yr=floor(y*7.)/7.;ph=yr*3.1-T*1.3;a=vec3(cos(ph),0.,sin(ph))*r;
     vec3 q=mix(a,-a,s.z);q.y=yr+j.y*.012;br=1.3*sb(yr/2.7)+.15;hu=.1+.5*s.z;return vec3(o.x,0.,o.z)+q;
   }
+  if(m>3.5){                         /* a hooded robe, worn for the rituals */
+    vec3 p0=jt(0.,0.),p2=jt(2.,0.),hd=jt(3.,0.),fo=(jt(14.,0.)+jt(18.,0.))*.5,vw=vec3(sin(HA.x),0.,cos(HA.x));float kz=fract(s.w*7.13),a=s.x*2.*PI;
+    if(kz<.62){
+      float v=pow(s.y,.85),yy=mix(.03,p2.y-.01,v);vec3 c=yy>p0.y?mix(p0,p2,(yy-p0.y)/(p2.y-p0.y)):mix(fo,p0,yy/p0.y);c.y=yy;
+      float fd=sin(a*9.+sin(v*4.+T*.7)*1.4),rr=mix(.42,.2,smoothstep(0.,.72,v))*(1.-.62*smoothstep(.9,1.,v))*(1.+.075*fd*(1.-v*.8));
+      vec3 n=normalize(rv*cos(a)-bk*sin(a)*1.3);float nv=dot(n,vw),st=abs(cos(a)*rr);
+      br=(nv<0.?.1:1.)*(.42+1.7*pow(1.-abs(nv),2.)+1.9*pow(.5+.5*fd,3.)*(1.-.75*v))*1.5;
+      if(sin(a)>0.&&abs(st-.085)<.018)br+=3.2;                        /* the stole */
+      br+=3.*smoothstep(.035,.0,v);hu=.6+.15*v;
+      return c+rv*cos(a)*rr-bk*sin(a)*rr*.74+flow(vec3(a,yy*2.,1.))*.022*(1.-v);
+    }
+    if(kz<.84){
+      float sd=s.z<.5?4.:8.,u=s.y*1.7-.7;vec3 A=jt(sd,0.),E=jt(sd+1.,0.),W=jt(sd+2.,0.),c=u<0.?mix(A,E,u/.7+1.):mix(E,W,u*.96),d=normalize(u<0.?E-A:W-E);
+      vec3 e1=normalize(cross(d,abs(d.y)<.9?vec3(0.,1.,0.):vec3(0.,0.,1.))),e2=cross(d,e1),n=e1*cos(a)+e2*sin(a);
+      float w=max(u,0.),r=.074+.075*w*w;vec3 q=c+n*r;q.y-=.2*w*w*max(-n.y,0.)*(1.-abs(d.y));
+      br=(dot(n,vw)<0.?.2:1.)*(.6+2.*pow(1.-abs(dot(n,vw)),2.))+3.*smoothstep(.94,1.,u);hu=.62;return q;
+    }
+    vec3 up=normalize(hd-p2);float cy=s.y*2.-.95,sr=sqrt(max(1.-cy*cy,0.));vec3 z=normalize(cross(rv,up)),dq=rv*cos(a)*sr+up*cy+z*sin(a)*sr;
+    float fr=dot(dq,z),ed=smoothstep(.42,.5,fr);if(fr>.5){dq-=z*(fr-.5);dq=normalize(dq);}
+    br=(dot(dq,vw)<0.?.25:1.)*(.5+1.8*pow(1.-abs(dot(dq,vw)),2.))+1.3*ed;hu=.66;
+    return hd+dq*vec3(.142,.165,.15)+up*(.05*pow(max(dot(dq,up),0.),4.)-.01)-z*.02;
+  }
   /* a whirlwind rising from the floor */
   float y=fract(s.x+T*(.07+.05*s.y)),a=s.y*2.*PI+floor(s.w*3.)*2.09+y*7.+T*(1.6-.8*y),r=(.35+1.15*y*y+.3*pow(1.-y,6.))*(.93+.14*s.z);
   br=(1.-y)*1.3*smoothstep(0.,.05,y)*(.6+.9*sb(y));hu=.05+.6*y;
   return vec3(o.x+cos(a)*r,y*2.6,o.z+sin(a)*r);
 }
 void main(){
-  float id=k.x,br=1.,hu=0.,sz=1.;vec3 P=vec3(0.),N=vec3(0.),rv=normalize(J[8]-J[4]);
+  float id=k.x,br=1.,hu=0.,sz=1.,tint=0.;vec3 P=vec3(0.),N=vec3(0.),rv=normalize(J[8]-J[4]);
   vec3 bk=normalize(cross(rv,vec3(0.,1.,0.)));bk=-bk;    /* the dancer's back */
   vec3 f0=vec3(-sin(HA.x),0.,-cos(HA.x)),ro=vec3(HB.x,HA.z,0.)-f0*HA.y;
   float ph=s.x*2.*PI,age=0.;bool body=id<101.5;
@@ -2199,7 +2222,7 @@ void main(){
     vec3 sw=flow(vec3(st*2.,u*3.,s3*2.)*1.4)*.035*u;float ln=.75+.25*fract(s.x*17.);
     P=c+root*(1.+.35*u)+(bk*(.13*u)-vec3(0.,1.,0.)*(.5*u*u+.1*u))*ln+sw;
     float str=.45+.9*pow(.5+.5*sin(s.x*190.+s3*7.),3.);
-    br=1.9*str*(1.-.5*u)*smoothstep(-.1,.3,u)*(.7+.8*sb(.8));hu=.3+.4*u+.1*st;sz=.8;
+    br=1.9*str*(1.-.5*u)*smoothstep(-.1,.3,u)*(.7+.8*sb(.8))*(1.-.92*RC.w);hu=.3+.4*u+.1*st;sz=.8;
   }else if(id<104.5){                                  /* light painted by the hands */
     float i=id<103.5?7.:11.,a=pow(s.y,1.2)*AG.w;P=jt(i,a);float th=s.x*2.*PI,w=.006+.05*a/AG.w;
     P+=vec3(cos(th),sin(th),cos(th*2.))*w*s.z+flow(P*2.)*.05*a+vec3(0.,.05*a,0.);
@@ -2207,7 +2230,7 @@ void main(){
   }else if(id<105.5){
     float g=s.z*.45+s.w*.25,x=smoothstep(g,g+.3,AU.z);float b1,b2,h1,h2;
     vec3 q1=aura(AU.x,rv,bk,b1,h1),q2=aura(AU.y,rv,bk,b2,h2);
-    P=mix(q1,q2,x);float mv=x*(1.-x)*4.;P+=flow(P*1.6+s.xyz)*.22*mv;br=mix(b1,b2,x)*(1.+.6*mv)*.62;hu=mix(h1,h2,x);
+    P=mix(q1,q2,x);float mv=x*(1.-x)*4.;P+=flow(P*1.6+s.xyz)*.22*mv;br=mix(b1,b2,x)*(1.+.6*mv)*.62;hu=mix(h1,h2,x);tint=AU.y>3.5?x*.8:0.;
   }else{                                               /* motes hanging in the air */
     vec3 q=(s.xyz-.5)*vec3(6.,3.4,6.);q.y+=1.6;q+=flow(q*.7)*.25;q.y=mod(q.y+T*.06*(1.+s.w),3.4);P=q;
     br=.5*s.w*s.w*(1.+2.*H);hu=.4+.5*s.x;sz=1.4;
@@ -2225,7 +2248,7 @@ void main(){
     /* the spectrum climbs the body: bass in the legs, highs at the head; bands of light run up it */
     float hy=clamp(P.y/1.85,0.,1.);
     float bd=pow(.5+.5*sin(P.y*13.-T*3.4),8.);
-    br*=.75+.9*sb(hy)+.7*bd*(.4+M);
+    br*=.75+.9*sb(hy)+.7*bd*(.4+M);if(id>11.5&&id<101.5||id<4.)br*=1.-(id>100.5?.6:.88)*RC.w;else if(id<11.5)br*=1.-.35*RC.w;
     hu=.04+hy*.3+.34*l2-.1*l1+.1*bd+.06*s.z;
     if(age>0.){float q=1.-age/AG.w;br*=.55*q*q;P+=flow(P*2.+s.xyz)*.12*age;}
     /* a few particles always peel off the skin and drift away */
@@ -2253,11 +2276,44 @@ void main(){
   float ps=PX*sz*(.65+.7*fract(s.z*31.))*3.6/z,coc=abs(1./HA.y-1./z)*PX*13.*max(abs(z-HA.y)-.45,0.);
   float d=min(sqrt(ps*ps+coc*coc),R.y*.045);float dr=max(d,1.4);
   gl_PointSize=dr;
-  vec3 c=pal(hu);float mx=max(c.r,max(c.g,c.b));c/=max(mx,.35);
+  vec3 c=mix(pal(hu),RC.rgb,tint);float mx=max(c.r,max(c.g,c.b));c/=max(mx,.35);
   /* sparkle: a few particles twinkle with the highs */
   float tw=step(.985,fract(s.x*91.7))*pow(.5+.5*sin(T*7.+s.y*80.),6.)*(1.+4.*H);
   c=mix(c,vec3(1.),clamp(br*.09+tw*.5,0.,.6));
   vC=c*(br+tw)*HI*(ps*ps)/(dr*dr);
+}
+</script>
+<script id="rvs" type="x-shader/x-vertex">
+/* The signs drawn in the rituals: pentagrams, names, angels, circles. Each is a cloud of points built once (p = place, w = when in the
+   stroke it appears) and set in the air by O0 = position and facing, O1 = scale, how much is drawn, brightness, 1 = turn to the viewer,
+   O2 = spin about the upright, trembling, running light, spin in its own plane; OC = colour and flame (+ sparks out, - sparks in). */
+precision highp float;
+attribute vec4 p,s;
+uniform vec4 HA,HB,O0,O1,O2,OC;uniform vec2 R;uniform float T,B,PX,HI;
+varying vec3 vC;
+void main(){
+  vec3 q=p.xyz;float br=1.,t=p.w,sz=1.;
+  if(t>O1.y){gl_Position=vec4(2.,2.,2.,1.);gl_PointSize=1.;vC=vec3(0.);return;}
+  if(O1.y<.999)br+=5.*exp(-(O1.y-t)*38.);                                  /* the tip of the stroke burns brightest */
+  if(O2.z!=0.){float f=fract(t*(O2.z<0.?1.:3.)-T*abs(O2.z));br*=.16+2.6*f*f*f*f;}
+  float ca=cos(O2.w),sa=sin(O2.w);q.xy=mat2(ca,-sa,sa,ca)*q.xy;
+  q.x+=O2.y*.018*sin(q.y*9.+T*19.);q.y+=O2.y*.026*sin(q.x*5.-T*23.);
+  vec3 o=(s.xyz-.5)*(s.y>.75?.05:.02)/max(O1.x,.05);
+  if(OC.w!=0.&&s.w>.66){                                                   /* flame and sparks */
+    float l=fract(s.x*9.+T*(.45+.6*s.y));br*=1.1*(1.-l);float k=OC.w>0.?l:1.-l;
+    o+=vec3(normalize(q.xy+1e-4)*.34*abs(OC.w)*k*s.z+vec2(.05*sin(T*3.+s.x*40.),.2*k*s.y*max(OC.w,.35)),(s.z-.5)*.2*k)/max(O1.x,.3)*.6;sz=.85;}
+  else br*=1.+.35*sin(T*9.+s.x*50.)*s.y;
+  q=(q+o)*O1.x;
+  ca=cos(O2.x);sa=sin(O2.x);q.xz=vec2(q.x*ca+q.z*sa,-q.x*sa+q.z*ca);
+  vec3 f0=vec3(-sin(HA.x),0.,-cos(HA.x)),ro=vec3(HB.x,HA.z,0.)-f0*HA.y,f=normalize(vec3(HB.x,HA.w,0.)-ro),r=normalize(vec3(-f.z,0.,f.x)),u=cross(r,f),P;
+  if(O1.w>.5)P=O0.xyz+r*q.x+vec3(0.,q.y,0.);
+  else{ca=cos(O0.w);sa=sin(O0.w);P=O0.xyz+vec3(q.x*ca+q.z*sa,q.y,-q.x*sa+q.z*ca);}
+  vec3 v=P-ro;float z=dot(v,f);
+  if(z<.3||P.y<-.03){gl_Position=vec4(2.,2.,2.,1.);gl_PointSize=1.;vC=vec3(0.);return;}
+  gl_Position=vec4(dot(v,r)*HB.y*R.y/(R.x*z),dot(v,u)*HB.y/z,0.,1.);
+  float ps=PX*sz*(.75+.6*s.w)*3.6/z,d=clamp(ps,1.4,R.y*.03);gl_PointSize=d;
+  br*=O1.z*1.7*smoothstep(.4,2.6,z);
+  vC=mix(OC.rgb,vec3(1.),clamp(br*.05-.05,0.,.4))*br*HI*(ps*ps)/(d*d);
 }
 </script>
 <script id="hfs" type="x-shader/x-fragment">
@@ -2543,7 +2599,7 @@ const PALS=[
   {n:'Full spectrum',a:[.5,.5,.5],b:[.5,.5,.5],c:[1,1,1],d:[0,.33,.67]}
 ];
 const KEY='gst-v1';
-let S={aspect:0,scene:4,trails:.5,glow:.7,mirror:1,mirAuto:true,xdur:1.5,pal:0,out:1,shape:0,sens:1.2,speed:1,qual:1,autoRes:true,auto:true,autoN:32,rotOff:[],autoPal:false,autoPalN:16,fxAuto:true,fxMan:{},cta:true,ctaN:10,ctaSz:1};
+let S={aspect:0,scene:4,trails:.5,glow:.7,mirror:1,mirAuto:true,xdur:1.5,pal:0,out:1,shape:0,sens:1.2,speed:1,qual:1,autoRes:true,auto:true,autoN:32,holo:0,rotOff:[],autoPal:false,autoPalN:16,fxAuto:true,fxMan:{},cta:true,ctaN:10,ctaSz:1};
 try{const sv=localStorage.getItem(KEY);if(sv)Object.assign(S,JSON.parse(sv));else if(matchMedia('(pointer:coarse)').matches)S.out=0}catch(e){}
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
 
@@ -2948,6 +3004,7 @@ addEventListener('drop',e=>{e.preventDefault();dragN=0;document.body.classList.r
 const cosPal=(p,t)=>[0,1,2].map(i=>Math.round(255*Math.min(1,Math.max(0,p.a[i]+p.b[i]*Math.cos(6.28318*(p.c[i]*t+p.d[i]))))));
 $('scenes').innerHTML=SCENES.map((s,i)=>`<button data-i="${i}">${s}</button>`).join('');
 $('outs').innerHTML=OUTS.map((s,i)=>`<button data-i="${i}">${s}</button>`).join('');
+$('holo').innerHTML=['Dance + rituals','Dance only','LBRP','LIRP','Star Ruby','Middle Pillar'].map((s,i)=>`<button data-i="${i}">${s}</button>`).join('');
 $('mirrors').innerHTML=MIRRORS.map((s,i)=>`<button data-i="${i}">${s}</button>`).join('');
 $('aspects').innerHTML=ASPECTS.map((s,i)=>`<button data-i="${i}">${s}</button>`).join('');
 $('shapes').innerHTML=SHAPES.map((s,i)=>`<button data-i="${i}">${s}</button>`).join('');
@@ -2961,7 +3018,7 @@ const nextScene=()=>{for(let k=1;k<=SCENES.length;k++){const i=(S.scene+k)%SCENE
 const sync=()=>{
   if(S.scene!==fxScene)applyFx();
   const mark=(id,v)=>[...$(id).children].forEach((b,i)=>b.classList.toggle('on',i===v));
-  mark('scenes',S.scene);mark('aspects',S.aspect);mark('mirrors',mir());$('mirAuto').checked=S.mirAuto;$('fxAuto').checked=S.fxAuto;mark('outs',S.out);mark('shapes',S.shape);mark('pals',S.pal);
+  $('holoBox').hidden=S.scene!==25;mark('holo',S.holo||0);mark('scenes',S.scene);mark('aspects',S.aspect);mark('mirrors',mir());$('mirAuto').checked=S.mirAuto;$('fxAuto').checked=S.fxAuto;mark('outs',S.out);mark('shapes',S.shape);mark('pals',S.pal);
   $('palName').textContent='· '+PALS[S.pal].n;
   const keyed=S.out>0;$('shapes').style.opacity=keyed?1:.4;[...$('shapes').children].forEach(b=>b.disabled=!keyed);
   document.body.style.background=S.out===2?'#0000ff':S.out===1?'#00ff00':'#000';
@@ -2974,7 +3031,7 @@ const sync=()=>{
   save();
 };
 const seg=(id,key)=>$(id).onclick=e=>{const b=e.target.closest('button');if(!b||b.disabled)return;S[key]=+b.dataset.i;sync()};
-seg('scenes','scene');$('aspects').onclick=e=>{const b=e.target.closest('button');if(!b)return;S.aspect=+b.dataset.i;sync();resize()};$('mirrors').onclick=e=>{const b=e.target.closest('button');if(!b)return;S.mirror=+b.dataset.i;S.mirAuto=false;sync()};$('mirAuto').onchange=e=>{S.mirAuto=e.target.checked;if(!S.mirAuto)S.mirror=BEST_MIR[S.scene];sync()};seg('outs','out');seg('shapes','shape');seg('pals','pal');
+seg('scenes','scene');seg('holo','holo');$('aspects').onclick=e=>{const b=e.target.closest('button');if(!b)return;S.aspect=+b.dataset.i;sync();resize()};$('mirrors').onclick=e=>{const b=e.target.closest('button');if(!b)return;S.mirror=+b.dataset.i;S.mirAuto=false;sync()};$('mirAuto').onchange=e=>{S.mirAuto=e.target.checked;if(!S.mirAuto)S.mirror=BEST_MIR[S.scene];sync()};seg('outs','out');seg('shapes','shape');seg('pals','pal');
 for(const k of['sens','speed','qual','trails','glow','xdur'])$(k).oninput=e=>{
   S[k]=+e.target.value;if(k==='qual')resize();
   if(k==='trails'||k==='glow'||k==='speed'){S.fxAuto=false;S.fxMan=S.fxMan||{};S.fxMan[S.scene]=[S.trails,S.glow,S.speed]}
@@ -3091,13 +3148,207 @@ const HOLO=(()=>{
   const ORD=[0,1,2,3,4,5,6,1];
   const lerp=(a,b,t)=>a.map((r,i)=>r.map((v,j)=>v+(b[i][j]-v)*t));
   const L=[.285,.26,.17,.445,.435];
+  /* ---------- The rituals ----------
+     Four ceremonies of 128 beats, done as written. He stands in the centre facing East (toward the viewer), so South is on his right.
+     LBRP: Qabalistic Cross, banishing Earth pentagrams E S W N with the four Names, the four archangels, the hexagram, the Cross again.
+     LIRP: the same with invoking Earth pentagrams. Star Ruby (Liber XXV): widdershins, E N W S. Middle Pillar: five spheres, then the
+     circulation of the light. x- is his right hand. Each ritual gives his pose, the way he faces and the signs in the air at beat b. */
+  const RT={id:-1,b:0,w:0,cur:null,col:[1,1,1],cam:[0,4.6,1.3,1.15],camS:null,x0:0,mode:-1,last:-1e9,n:0,busy:false,end:false,obs:[]};
+  const env=(b,a,c,f=.7)=>ss(a,a+f,b)*(1-ss(c-f,c,b));
+  const kf=(b,K)=>{if(b<=K[0][0])return K[0][1];for(let i=1;i<K.length;i++)if(b<K[i][0]){const t=ss(K[i-1][0],K[i][0],b);return K[i][1].map((v,j)=>K[i-1][1][j]+(v-K[i-1][1][j])*t)}return K[K.length-1][1]};
+  const H0=[0,0,0,0,.02,0,0,0],R0=[-.29,.93,.12],L0=[.29,.93,.12],FR=[-.11,0,.02],FL=[.11,0,.02];
+  const hd=o=>{const h=H0.slice();for(const k in o)h[k]=o[k];return h},mir_=a=>[-a[0],a[1],a[2]];
+  const WHITE=[1,.96,.86],BLUE=[.22,.5,1],GOLD=[1,.72,.22],RUBY=[1,.07,.1];
+  /* quarters: E, S, W, N */
+  const QC=[[1,.78,.2],[1,.2,.08],[.2,.5,1],[.3,.85,.25]];
+  const at3=(f,r,y)=>[Math.sin(f)*r,y,Math.cos(f)*r];
+  let OB=null;const ob=(n,o)=>{if(o.b>.01)OB.push([n,o])},word=(t,pos,h,b,c,o)=>ob('w:'+t,{p:pos,s:h,b,bb:1,c,...o});
+  /* the Cross: b runs 0..16 */
+  const cross=(b,W,c)=>{
+    const up=[-.1,1.93,.2],fo=[-.13,1.55,.21],be=[-.1,.98,.25],rs=[-.26,1.33,.17],ls=[.04,1.35,.21],pr=[-.045,1.25,.21];
+    const r=kf(b,[[0,R0],[1.2,up],[2.3,fo],[3.5,fo],[5,be],[6.1,be],[7.3,rs],[8.3,rs],[9.5,ls],[10.4,ls],[11.5,pr],[14.2,pr],[15.8,R0]]),l=kf(b,[[10.4,L0],[11.5,mir_(pr)],[14.2,mir_(pr)],[15.8,L0]]);
+    const h=hd({7:kf(b,[[0,[0]],[1.2,[-.28]],[2.4,[0]],[4,[0]],[5,[.16]],[6.5,[0]],[10.5,[0]],[11.6,[.14]],[14,[.1]],[15.5,[0]]])[0]});
+    const k=1-ss(14,16,b),g=1+.9*env(b,11.3,14.6);
+    ob('orb',{p:[0,2.16,0],s:.17,b:1.5*ss(.6,2,b)*k*g,c:WHITE,sp:1});
+    ob('vline',{p:[0,2.1,.02],s:2.06,pr:ss(3.4,5.3,b),b:1.1*ss(3.4,3.6,b)*k*g,c:WHITE});ob('orb',{p:[0,.09,.05],s:.12,b:1.2*ss(5,5.8,b)*k*g,c:c,sp:1});
+    ob('hline',{p:[0,1.37,.02],s:.82,pr:ss(7,9.7,b),b:1.1*ss(7,7.2,b)*k*g,c:WHITE});ob('orb',{p:[-.86,1.37,.02],s:.11,b:1.2*ss(7,7.8,b)*k*g,c:RUBY,sp:1});ob('orb',{p:[.86,1.37,.02],s:.11,b:1.2*ss(9.3,10,b)*k*g,c:BLUE,sp:1});
+    ob('orb',{p:[0,1.27,.2],s:.15+.25*ss(11.4,14,b),b:1.5*env(b,11.2,15.4),c:GOLD,sp:-1});
+    word(W[0],[0,2.5,0],.24,env(b,2,5)*1.5,WHITE);word(W[1],[0,.42,.55],.24,env(b,4.8,7.4)*1.5,c);word(W[2],[-1.02,1.62,.1],.21,env(b,7.2,9.9)*1.5,RUBY);word(W[3],[1.02,1.62,.1],.21,env(b,9.3,12)*1.5,BLUE);
+    word(W[4],[0,2.5,0],.24,env(b,11.4,13.4)*1.5,GOLD);if(W[5])word(W[5],[0,2.5,0],.28,env(b,13.1,15.6)*1.6,GOLD);
+    return{q:[h,r,l,FR,FL],f:0};
+  };
+  /* pentagram points as he sees them: 0 top, 1 upper right, 2 lower right, 3 lower left, 4 upper left */
+  const PV=[90,18,-54,-126,162].map(a=>[-Math.cos(a*PI/180),Math.sin(a*PI/180)]);
+  const STK={ban:[3,0,2,4,1,3],inv:[0,3,1,4,2,0]};
+  const trace=(st,u)=>{const k=STK[st],t=cl(u,0,1)*5,i=Math.min(4,Math.floor(t)),f=t-i,A=PV[k[i]],B=PV[k[i+1]],e=f*.6+.4*f*f*(3-2*f);return[A[0]+(B[0]-A[0])*e,A[1]+(B[1]-A[1])*e,(i+e)/5]};
+  const hpt=v=>[v[0]*.34,1.38+v[1]*.34,.43],PT_=[-.06,1.4,.56],THR=[-.08,1.42,.56],TMP=[-.17,1.6,.1];
+  const swirl=(b,f)=>{const m=(k)=>.05*Math.max(0,Math.sin(PI*2*b+k))**2;return f>0?[[-.11,m(0),.02],[.11,m(PI),.02]]:[FR,FL]};
+  const floor=(b,a,n,c)=>ob(n,{p:[0,.012,0],s:1,pr:ss(0,8,b),b:.55*a*(.8+.5*Math.min(eB,1)),c,O:0,rs:b*.012});
+  /* the powers at the sides turn partly toward the viewer, so they are never seen edge-on */
+  const face=(q,f,c)=>{const g=f+PI,d=Math.atan2(Math.sin(c-g),Math.cos(c-g));return q?g+d*.6:g};
+  const lesser=(b,st)=>{
+    const ban=st==='ban',c=ban?BLUE:GOLD,flw=ban?1:-1,k=1-ss(121,124,b);floor(b,k,'heb',ban?BLUE:GOLD);
+    const HEB=['אתה','מלכות','וגבורה','וגדולה','לעולם','אמן'],NM=['יהוה','אדני','אהיה','אגלא'],AN=['רפאל','מיכאל','גבריאל','אוריאל'];
+    let P,cam=[.3,4.9,1.45,1.28];
+    const gl_=ss(96,98,b)*(1-ss(103,105,b));
+    /* the pentagrams already drawn keep burning, joined by the circle */
+    for(let i=0;i<4;i++){const s0=16+i*16,y=b-s0,f=-i*PI/2;if(y<1)continue;
+      const hit=y>8.2?Math.exp(-(y-8.2)*.9):0;
+      ob(st,{p:at3(f,1.42,1.45),f,s:.66*(1+.12*hit),pr:trace(st,(y-1)/6.2)[2]+(y>7.2?1:0),b:(1.25+1.7*hit+.9*gl_)*(y>12?.72+.28*gl_:1)*k,c,fl:flw*(.5+.5*hit+.5*gl_)});
+      word(NM[i],at3(f,1.46,1.45),.44,3.2*env(y,8,13.4),WHITE,{tr:.35+.9*Math.min(eB,1)*env(y,8,12)});}
+    if(b>27)ob('ringR',{p:[0,1.45,0],s:1.42,pr:cl((Math.floor((b-16)/16)+ss(12.6,15.6,(b-16)%16))/4*(b<80?1:9),0,1),b:.85*k,c:WHITE});
+    if(b<16){P=cross(b,HEB,c);cam=[.12,4.5,1.35,1.3]}
+    else if(b<80){
+      const i=Math.floor((b-16)/16),y=(b-16)%16,f=-(i+ss(12.6,15.6,y))*PI/2,u=(y-1)/6.2,hold=hpt(trace(st,u)),S0=hpt(trace(st,0)),E0=hpt(trace(st,1));
+      const r=y<1?kf(y,[[0,i?PT_:R0],[1,S0]]):y<7.2?hold:kf(y,[[7.2,E0],[8,TMP],[8.6,THR],[11.6,THR],[12.5,PT_],[16,PT_]]),l=kf(y,[[7.2,L0],[8,mir_(TMP)],[8.6,mir_(THR)],[11.4,mir_(THR)],[12.4,L0]]);
+      const g=env(y,8,12,.5),tn=y>12.6&&y<15.6?1:0;
+      P={q:[hd({2:.12*g,4:.02+.12*g,5:.12*(r[0]+.1),7:-.05}),r,l,...(tn?swirl(b,1):[FR,[.11,.06*env(y,7.9,8.7,.3)+.06*env(y,11.4,12.3,.3),.02+.3*ss(8,8.6,y)*(1-ss(11.5,12.3,y))]])],f};
+      const CA=[.62,-.9,-.42,.95];cam=[CA[i]+(CA[(i+1)%4]-CA[i])*ss(12,16,y),5.5,1.75,1.22];
+      if(y>1&&y<7.3)P.tip=1;
+    }else if(b<104){
+      const y=b-80,o=ss(0,1.8,y)*(1-ss(22,24,y));P={q:[hd({7:-.1*o,1:.01*o}),R0.map((v,j)=>v+([-.73,1.4,.02][j]-v)*o),L0.map((v,j)=>v+([.73,1.4,.02][j]-v)*o),FR,FL],f:0};cam=[.3+.22*Math.sin(b*.12),6.9,1.8,1.5];
+    }else if(b<120){P=cross(b-104,HEB,c);cam=[.2,5.9,1.6,1.45]}
+    else{const o=env(b,120,130,1.6);P={q:[hd({7:-.25*o}),R0.map((v,j)=>v+([-.42,1.95,.05][j]-v)*o),L0.map((v,j)=>v+([.42,1.95,.05][j]-v)*o),FR,FL],f:0};cam=[.2,5.6,1.5,1.4]}
+    /* before me Raphael, behind me Gabriel, on my right hand Michael, on my left hand Auriel */
+    [0,2,1,3].forEach((q,j)=>{const y=b-81.5-j*3.5,f=-q*PI/2;if(y<0||b>124)return;const hit=Math.exp(-y*.7);
+      ob('angel'+q,{p:at3(f,2.35,0),f:face(q,f,cam[0]),s:1.02+.05*Math.sin(b*.4+j),b:(ss(0,2,y)*(q?2.2:1.5)+hit*1.4)*k,pr:ss(0,2.6,y),c:QC[q],fl:.35});word(AN[q],at3(f,2.35,2.82),.26,env(y,.6,8,1)*1.7,QC[q])});
+    ob('hexa',{p:[0,2.45,0],s:.4,pr:ss(95.5,98,b),b:1.7*ss(95.5,96.5,b)*k,c:GOLD,f:cam[0]+.35*Math.sin(b*.35)});ob('vline',{p:[0,3.4,0],s:3.4,b:.5*ss(97,99,b)*k,c:WHITE,run:-.35});
+    return{...P,cam,col:ban?[.45,.6,1]:[1,.86,.6]};
+  };
+  const ruby=b=>{
+    const k=1-ss(121,124,b),GR=['ΣΟΙ','Ω ΦΑΛΛΕ','ΙΣΧΥΡΟΣ','ΕΥΧΑΡΙΣΤΟΣ','ΙΑΩ'],NM=['ΘΗΡΙΟΝ','ΝΥΙΤ','ΒΑΒΑΛΟΝ','ΑΔΙΤ'],LOUD=[1.6,.35,.2,1.9];floor(b,k,'grk',RUBY);
+    let P,cam=[.15,4.6,1.4,1.3];
+    /* APO PANTOS KAKODAIMONOS: finger to the lip, then the hand dashed down and back */
+    const apo=(y)=>{const lip=[-.1,1.47,.2],r=kf(y,[[0,R0],[1.4,lip],[4,lip],[4.7,[-.5,.86,-.12]],[6.4,[-.5,.88,-.1]],[8,R0]]),e=y>4.1?y-4.1:0;
+      if(y>4.1&&y<8){ob('orb',{p:[0,1.1,0],s:.2+e*1.1,b:1.6*Math.exp(-e*1.1),c:RUBY,sp:2,fl:1});ob('ringR',{p:[0,.05,0],s:.3+e*1.2,b:1.8*Math.exp(-e*.8),c:RUBY,fl:1});}
+      word('ΑΠΟ ΠΑΝΤΟΣ',[0,2.62,0],.23,1.6*env(y,3.6,7.8),RUBY,{tr:.8*env(y,4,6)});word('ΚΑΚΟΔΑΙΜΟΝΟΣ',[0,2.28,0],.23,1.6*env(y,4.2,7.8),RUBY,{tr:.8*env(y,4,6)});
+      return{q:[hd({4:.02+.1*env(y,4,6),7:-.06*env(y,1,4)}),r,L0,FR,FL],f:0}};
+    /* widdershins: East, North, West, South */
+    for(let i=0;i<4;i++){const y=b-20-i*12,f=i*PI/2;if(y<.6)continue;const z=ss(2,3.1,y),hit=y>2.8?Math.exp(-(y-2.8)*.8):0;
+      ob('ban',{p:at3(f,.2+1.22*z,1.74-.3*z),f,s:.06+.1*ss(.6,2,y)*(1-z)+.58*z,b:(1.3+1.8*hit)*(y>9?.75:1)*k,c:RUBY,fl:.5+hit});
+      word(NM[i],at3(f,1.46,1.44),i===2?.27:i?.36:.29,2.4*env(y,2.7,8.4),WHITE,{tr:LOUD[i]*env(y,2.7,7)});}
+    if(b>28)ob('ringL',{p:[0,1.44,0],s:1.42,pr:cl((Math.floor((b-20)/12)+ss(8.8,11.7,(b-20)%12))/4*(b<68?1:9),0,1),b:.8*k,c:RUBY});
+    const lps=(o,A,B)=>A.map((v,j)=>v+(B[j]-v)*o);
+    if(b<8)P=apo(b);
+    else if(b<20){P=cross(1+(b-8)*15/12,GR,RUBY)}
+    else if(b<68){
+      const i=Math.floor((b-20)/12),y=(b-20)%12,f=(i+ss(8.8,11.7,y))*PI/2,ey=[-.1,1.62,.17],lip=[.1,1.47,.2],o=ss(2.1,2.6,y)*(1-ss(5.8,6.4,y));
+      P={q:[hd({2:.2*o,4:.02+.2*o,7:-.06*o}),kf(y,[[0,R0],[1.3,ey],[2.1,ey],[2.6,THR],[5.8,THR],[6.6,R0]]),kf(y,[[0,L0],[1.3,mir_(ey)],[2.1,mir_(ey)],[2.6,mir_(THR)],[5.8,mir_(THR)],[6.7,lip],[8.4,lip],[9.2,L0]]),...(y>8.8&&y<11.7?swirl(b,1):[FR,[.11,.07*env(y,2,2.7,.25)+.07*env(y,5.8,6.5,.25),.02+.38*o]])],f};
+      const CA=[.72,.95,-.42,-.9];cam=[CA[i]+(CA[(i+1)%4]-CA[i])*ss(8.4,12,y),5.5,1.75,1.22];
+    }else if(b<88){
+      /* IO PAN, with the signs of N.O.X.: Puella, Puer, Vir, Mulier, Mater Triumphans */
+      const y=b-68,N=[[hd({4:.05,7:.16,5:-.12}),[.03,1.28,.21],[.05,.97,.23],[-.06,0,.04],[.07,0,.0]],[hd({7:-.04}),[-.44,1.68,.05],[.12,.98,.25],[-.13,0,.02],[.13,0,.02]],
+        [hd({4:.2,7:.2,1:-.04}),[-.17,1.63,.16],[.17,1.63,.16],[-.2,0,.02],[.2,0,.02]],[hd({4:-.14,7:-.3,1:-.05}),[-.52,1.86,.02],[.52,1.86,.02],[-.36,0,0],[.36,0,0]],[hd({3:.04*Math.sin(PI*b/2),4:.06,7:.2}),[.04,1.27,.21],[-.06,1.13,.26],[-.12,0,.02],[.12,0,.02]]];
+      const j=Math.min(4,Math.floor(y/4)),z=y-j*4,A=j?N[j-1]:[H0,R0,L0,FR,FL];P={q:lerp(A,N[j],ss(0,1,z)),f:0};
+      word('ΙΩ ΠΑΝ',[0,2.5,0],.36,(1.5+.6*beat)*env(y,.4,19.6),GOLD,{tr:.5+Math.min(eB,1)});ob('ringL',{p:[0,.05,0],s:.5+(z%4)*.42,b:1.3*Math.exp(-z*.8),c:GOLD,fl:1});cam=[.35*Math.sin(y*.32),4.9,1.45,1.35];
+    }else if(b<108){
+      const y=b-88,o=ss(0,1.6,y)*(1-ss(18.4,20,y));P={q:[hd({7:-.1*o}),lps(o,R0,[-.73,1.4,.02]),lps(o,L0,[.73,1.4,.02]),FR,FL],f:0};cam=[.3+.22*Math.sin(b*.12),6.7,1.8,1.45];
+    }else if(b<120)P=(cam=[.2,5.6,1.55,1.4],cross(1+(b-108)*15/12,GR,RUBY));
+    else P=apo((b-120)*1.55+1);
+    /* before me the Iynges, behind the Teletarchai, on my right the Synoches, on my left the Daimones: spirits as whirling wheels */
+    [[0,'ΙΥΓΓΕΣ'],[2,'ΤΕΛΕΤΑΡΧΑΙ'],[1,'ΣΥΝΟΧΕΣ'],[3,'ΔΑΙΜΟΝΕΣ']].forEach(([q,t],j)=>{const y=b-89.4-j*3.2,f=-q*PI/2;if(y<0||b>124)return;
+      ob('wheel',{p:at3(f,2.2,1.5),f:face(q,f,cam[0]),s:.62,pr:ss(0,2,y),b:(1.4+1.2*Math.exp(-y*.7))*(q?1:.75)*k,c:QC[q],rz:b*.5*(q%2?1:-1),fl:.7});word(t,at3(f,2.2,2.42),.21,1.6*env(y,.4,8,1),QC[q])});
+    ob('hexa',{p:[0,2.45,0],s:.4,pr:ss(102,104,b),b:1.7*ss(102,103,b)*k,c:RUBY,f:cam[0]+.35*Math.sin(b*.35)});ob('vline',{p:[0,3.4,0],s:3.4,b:.5*ss(103,105,b)*k,c:GOLD,run:-.35});
+    return{...P,cam,col:[1,.16,.16]};
+  };
+  const pillar=b=>{
+    /* Kether over the head, Daath at the throat, Tiphareth at the heart, Yesod at the hips, Malkuth at the feet */
+    const SP=[[2.08,.2,WHITE,'אהיה'],[1.46,.11,[.72,.6,1],'יהוה אלהים'],[1.2,.19,GOLD,'יהוה אלוה ודעת'],[.9,.15,[.62,.25,1],'שדי אל חי'],[.12,.22,[.62,.72,.2],'אדני הארץ']],k=1-ss(121,124,b);floor(b,.8*k,'heb',WHITE);
+    const HP=[[[-.36,1.93,.05],-.25],[[-.13,1.4,.2],-.05],[[-.09,1.22,.24],.08],[[-.13,.98,.25],.14],[[-.42,.86,.12],.05]];
+    let r=R0,nod=0,cam=[.25*Math.sin(b*.05),4.7,1.3,1.22];
+    SP.forEach(([y,s0,c,w],i)=>{const z=b-6-i*12;if(z<0)return;const vib=env(z,2,11,1.2);
+      ob('orb',{p:[0,y,i&&i<4?.04:0],s:s0*(.4+.6*ss(0,3,z))*(1+.16*beat*vib+.1*vib),b:(2.1+1.9*vib)*(i&&i<4?.6:1.15)*ss(0,2.4,z)*k,c,sp:i%2?-.8:.8,fl:.5});
+      ob('ringR',{p:[0,y,0],s:s0*1.1+((b*.5)%1)*.7,b:.9*vib*(1-(b*.5)%1),c});
+      if(i)ob('vline',{p:[0,SP[i-1][0],0],s:SP[i-1][0]-y,pr:ss(0,2.2,z),b:1.2*ss(0,.3,z)*k,c:WHITE,run:z>3?-.5:0});
+      word(w,[0,i?(i===4?.62:2.5):2.62,i===4?.7:0],i===2?.21:.24,1.7*vib,c,{tr:.3+.8*Math.min(eB,1)})});
+    if(b<66){const z=cl((b-6)/12,0,4.999),i=Math.floor(z),t=(z-i)*12,A=i?HP[i-1]:[R0,0],o=ss(0,2.4,t)*(b<6?0:1);r=A[0].map((v,j)=>v+(HP[i][0][j]-v)*o);nod=A[1]+(HP[i][1]-A[1])*o}
+    else{const y=b-66,u=ss(34,40,y)*(1-ss(46,50,y)),e=ss(52,55,y)*(1-ss(56.5,58,y));r=HP[4][0].map((v,j)=>v+([-.42,1.9,.05][j]-v)*u);r=r.map((v,j)=>v+([-.06,1.25,.22][j]-v)*e);nod=.05-.25*u}
+    /* the light goes round: down the left side and up the right, down the front and up the back, then up the middle and out like a fountain */
+    ob('loop',{p:[0,1.08,0],s:1,b:5.5*env(b,66,86,2),c:WHITE,run:-.42,fl:.3});ob('loop',{p:[0,1.08,0],s:1,f:-PI/2,b:5.5*env(b,82,102,2),c:GOLD,run:-.42,fl:.3});
+    ob('fount',{p:[0,.05,0],s:1,b:6*env(b,98,122,2),c:[.85,.9,1],run:.3,fl:.3});ob('orb',{p:[0,1.08,0],s:1.12-.25*ss(116,122,b),b:1.5*env(b,108,125,3),c:WHITE,sp:.4});
+    if(b>66)cam=[.55*Math.sin((b-66)*.055),5.2,1.4,1.2];
+    return{q:[hd({7:nod}),r,mir_(r),FR,FL],f:0,cam,col:[.95,.93,1]};
+  };
+  const RITES=[b=>lesser(b,'ban'),pillar,b=>lesser(b,'inv'),ruby],SEL=[0,2,3,1];
+  const ritual=(now,dt)=>{
+    const R=RT,m=S.holo||0,fresh=now-R.last>1500;R.last=now;
+    if(fresh||m!==R.mode){R.mode=m;R.k0=null;R.done=false;R.x0=m?Math.ceil(x/4)*4:32*Math.ceil((x+8)/32)}      /* with dancing: his first ritual starts within 40 beats of the scene opening */
+    let id=-1,b=0;R.end=false;
+    if(m>1){b=x-R.x0;if(b>=0){id=SEL[m-2];if(b>=128)R.done=true;b%=128}}
+    else if(m===0){const r=x-R.x0,k=Math.floor(r/192);b=r-k*192;if(r>=0&&b<128)id=(R.n+k)%4;else R.end=r>=0;if(r>=128&&!R.done){R.done=true;}if(k>0){R.x0+=192*k;R.n=(R.n+k)%4;b=x-R.x0;id=b<128?R.n:-1}}
+    if(fresh&&R.seen)R.n=(R.n+1)%4;R.seen=true;
+    R.busy=m!==1&&!R.done;R.id=id;R.b=b;
+    R.w=cl(R.w+(id>=0?1:-1)*dt*(id>=0?.75:1.2),0,1);
+    if(id>=0){OB=[];R.cur=RITES[id](b);R.obs=OB;R.rid=id}else if(R.w<=0){R.cur=null;R.obs=[];R.camS=null}else R.obs=[];
+    if(R.cur){const c=R.cur.cam;if(!R.camS)R.camS=c.slice();R.camS=R.camS.map((v,i)=>v+(c[i]-v)*Math.min(1,dt*1.3));R.cam=R.camS;R.col=R.cur.col}
+  };
+  /* the points of each sign, made the first time it is needed */
+  const SG={};let SP_=null;
+  const shape=n=>{
+    const A=[],rnd=Math.random,add=(x,y,z,t=0)=>A.push(x,y,z,t);
+    const line=(a,b,n,t0=0,t1=0)=>{for(let i=0;i<n;i++){const u=rnd();add(a[0]+(b[0]-a[0])*u,a[1]+(b[1]-a[1])*u,(a[2]||0)+((b[2]||0)-(a[2]||0))*u,t0+(t1-t0)*u)}};
+    const ring=(r,n,y=0,ax=0,t=0)=>{for(let i=0;i<n;i++){const u=rnd(),a=u*2*PI;ax?add(Math.cos(a)*r,y+Math.sin(a)*r,0,t):add(Math.sin(a)*r,y,Math.cos(a)*r,t<0?1-u:t?u:0)}};
+    const text=(str,px,put)=>{const c=document.createElement('canvas'),g=c.getContext('2d'),F=`bold ${px}px "Times New Roman","Noto Serif Hebrew","Noto Serif",Georgia,serif`;g.font=F;const w=Math.ceil(g.measureText(str).width)+8;c.width=w;c.height=Math.ceil(px*1.5);
+      g.font=F;g.textBaseline='middle';g.textAlign='center';g.fillStyle='#fff';g.fillText(str,w/2,c.height/2);const d=g.getImageData(0,0,w,c.height).data,on=(i,j)=>i>=0&&j>=0&&i<w&&j<c.height&&d[(j*w+i)*4+3]>110;
+      for(let j=0;j<c.height;j++)for(let i=0;i<w;i++)if(on(i,j)){const e=!(on(i-1,j)&&on(i+1,j)&&on(i,j-1)&&on(i,j+1)),m=e?4:1;for(let q=0;q<m;q++)put((i+rnd()-w/2)/px,(c.height/2-j-rnd())/px)}};
+    if(n==='ban'||n==='inv'){const k=STK[n];for(let i=0;i<5;i++)line([PV[k[i]][0],PV[k[i]][1]],[PV[k[i+1]][0],PV[k[i+1]][1]],3400,i/5,(i+1)/5)}
+    else if(n.startsWith('w:'))text(n.slice(2),56,(x,y)=>add(x,y,0));
+    else if(n==='heb'||n==='grk'){ring(1.44,3200,0,0,1);ring(1.76,3600,0,0,1);ring(1.8,1600,0,0,1);const L=n==='heb'?'אבגדהוזחטיכלמנסעפצקרשת':'ΑΒΓΔΕΖΗΘΙΚΛΜΝΞΟΠΡΣΤΥΦΧΨΩ',N=L.length;for(let i=0;i<N;i++)text(L[i],26,(x,y)=>{const a=i/N*2*PI-x*.22/1.6,r=1.6-y*.22;add(Math.sin(a)*r,0,Math.cos(a)*r,(i+.5)/N)});
+      const K=n==='heb'?6:5,st=2;for(let i=0;i<K;i++){const a=i/K*2*PI,b=(i+st)/K*2*PI;line([Math.sin(a)*1.44,0,Math.cos(a)*1.44],[Math.sin(b)*1.44,0,Math.cos(b)*1.44],700,i/K,(i+1)/K)}}
+    else if(n==='ringR'||n==='ringL')ring(1,4200,0,0,n==='ringR'?-1:1);
+    else if(n==='vline')for(let i=0;i<2600;i++){const u=rnd();add(0,-u,0,u)}
+    else if(n==='hline')line([-1,0],[1,0],2000,0,1);
+    else if(n==='orb')for(let i=0;i<2600;i++){const y=rnd()*2-1,a=rnd()*2*PI,r=Math.sqrt(1-y*y),k=i%3?1:Math.cbrt(rnd())*.8;add(Math.cos(a)*r*k,y*k,Math.sin(a)*r*k)}
+    else if(n==='hexa'){for(let t=0;t<2;t++)for(let i=0;i<3;i++){const p=k=>{const a=PI/2+t*PI+k*2*PI/3;return[Math.cos(a),Math.sin(a)]};line(p(i),p(i+1),1300,(t*3+i)/6,(t*3+i+1)/6)}ring(1.12,1500,0,1)}
+    else if(n==='wheel'){ring(1,2400,0,1);ring(.72,1500,0,1);ring(.2,700,0,1);for(let i=0;i<8;i++){const a=i*PI/4;for(let q=0;q<420;q++){const u=rnd(),r=.2+.8*u,e=a+.5*u*u;add(Math.cos(e)*r,Math.sin(e)*r,0,u)}}}
+    else if(n==='loop')for(let i=0;i<5200;i++){const u=rnd(),a=PI/2-u*2*PI,w=(rnd()-.5)*.14;add(Math.cos(a)*(.68+w),Math.sin(a)*(1.14+w*.5),(rnd()-.5)*.12,u)}      /* from the crown down his left (x+), up his right */
+    else if(n==='fount')for(let i=0;i<9000;i++){const u=rnd(),a=rnd()*2*PI;if(u<.4)add((rnd()-.5)*.05,u/.4*2.12,(rnd()-.5)*.05,u);else{const v=(u-.4)/.6,r=1.02*Math.sin(Math.min(1,v*1.25)*PI/2)*(1-.12*v);add(Math.cos(a)*r,2.12+.28*Math.sin(v*PI*.9)*(1-v)-2.1*v*v,Math.sin(a)*r,u)}}
+    else if(n.startsWith('angel')){                                             /* a tall robed figure with wings, a halo and its own emblem */
+      const q=+n[5];for(let i=0;i<9000;i++){const v=Math.pow(rnd(),.8),a=rnd()*2*PI,f=Math.sin(a*8),r=(.44-.3*Math.min(1,v*1.15))*(1+.09*f*(1-v))*(v>.9?1-.5*(v-.9)/.1:1);if(f<0&&rnd()<.5)continue;add(Math.cos(a)*r,.05+v*1.8,Math.sin(a)*r*.7,v*.6)}
+      for(let i=0;i<2200;i++){const y=rnd()*2-1,a=rnd()*2*PI,r=Math.sqrt(1-y*y);add(Math.cos(a)*r*.105,2.03+y*.14,Math.sin(a)*r*.11,.65)}ring(.27,1000,2.06,1,.7);
+      for(const sd of[-1,1])for(let f=0;f<15;f++){const u=f/14,an=1.28-2.15*u,L=1.25*(1-.42*u)*(.8+.3*Math.sin(u*3)),bx=.13+.42*Math.sin(u*1.4),by=1.72+.34*Math.sin(u*2.6)-.12*u;
+        for(let i=0;i<620;i++){const v=Math.pow(rnd(),.75),w=(rnd()<.5?-1:1)*.045*Math.sin(PI*Math.pow(v,.6)),e=an-.35*v;add(sd*(bx+Math.cos(e)*v*L-Math.sin(e)*w),by+Math.sin(e)*v*L+Math.cos(e)*w,-.14-.12*u-.1*v,.5+.5*v)}}
+      const X=-.5,Z=.22;                                                       /* held in the right hand: staff, sword, cup, disk with a star */
+      if(q===0){line([X,.5,Z],[X,1.8,Z],500,.9,1);for(let i=0;i<900;i++){const u=rnd(),a=u*13+(i%2)*PI;add(X+Math.cos(a)*.1*(1-.4*u),.8+u*.9,Z+Math.sin(a)*.1*(1-.4*u),.95)}for(const sd of[-1,1])line([X,1.76,Z],[X+sd*.24,1.92,Z],160,.95,1)}
+      if(q===1){line([X-.02,1.2,Z],[X,2.35,Z],700,.9,1);line([X+.02,1.2,Z],[X,2.35,Z],700,.9,1);line([X-.17,1.2,Z],[X+.17,1.2,Z],400,.9,.9);line([X,1.02,Z],[X,1.2,Z],200,.9,.9)}
+      if(q===2){for(let i=0;i<1200;i++){const v=rnd(),a=rnd()*2*PI,r=v>.45?.06+.12*Math.sqrt((v-.45)/.55):v<.06?.1:.018;add(X+Math.cos(a)*r,1.12+v*.42,Z+Math.sin(a)*r,.95)}}
+      if(q===3){for(let i=0;i<900;i++){const a=rnd()*2*PI;add(X+Math.cos(a)*.21,1.32+Math.sin(a)*.21,Z,.95)}for(let i=0;i<5;i++){const a=PI/2+i*4*PI/5,b=a+4*PI/5;line([X+Math.cos(a)*.2,1.32+Math.sin(a)*.2,Z],[X+Math.cos(b)*.2,1.32+Math.sin(b)*.2,Z],150,.95,.95)}}}
+    const N=A.length/4,o=new Float32Array(A.length);for(let i=0;i<N;i++)o.set(A.slice(i*4,i*4+4),i*4);
+    for(let i=N-1;i>0;i--){const j=Math.floor(rnd()*(i+1));for(let k=0;k<4;k++){const t=o[i*4+k];o[i*4+k]=o[j*4+k];o[j*4+k]=t}}        /* shuffled, so a slower device can draw only the first part */
+    let hw=0;for(let i=0;i<N;i++)hw=Math.max(hw,Math.abs(o[i*4]));
+    const b=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.bufferData(gl.ARRAY_BUFFER,o,gl.STATIC_DRAW);return SG[n]={b,N,hw};
+  };
+  const signProg=()=>{                                                          /* built with the scene, so the first ritual starts without a hitch */
+    {const pr=gl.createProgram();for(const [t,i] of [[gl.VERTEX_SHADER,'rvs'],[gl.FRAGMENT_SHADER,'hfs']]){const o=gl.createShader(t);gl.shaderSource(o,$(i).textContent.trim());gl.compileShader(o);if(!gl.getShaderParameter(o,gl.COMPILE_STATUS))console.error(gl.getShaderInfoLog(o));gl.attachShader(pr,o)}
+      gl.bindAttribLocation(pr,0,'p');gl.bindAttribLocation(pr,1,'s');gl.linkProgram(pr);SP_={pr,u:{}};for(const n of 'HA HB O0 O1 O2 OC R T B PX HI'.split(' '))SP_.u[n]=gl.getUniformLocation(pr,n)}
+  };
+  const signs=(g,vals,px,hi,fr)=>{
+    if(!RT.obs.length)return;
+    const u=SP_.u,w=RT.w,part=Math.max(.4,fr)*(g.N<1e5?.6:1);                    /* phones draw fewer points, each a little brighter */
+    gl.useProgram(SP_.pr);gl.uniform4fv(u.HA,vals.HA);gl.uniform4fv(u.HB,vals.HB);gl.uniform2f(u.R,cv.width,cv.height);gl.uniform1f(u.T,performance.now()/1000%3600);gl.uniform1f(u.B,vals.B);gl.uniform1f(u.PX,px);gl.uniform1f(u.HI,hi*fr*g.N/240000/part);
+    gl.bindBuffer(gl.ARRAY_BUFFER,g.a);gl.vertexAttribPointer(1,4,gl.UNSIGNED_SHORT,true,0,0);
+    let made=0;
+    for(const [n,o] of RT.obs){
+      let q=SG[n];if(!q){if(made++>1)continue;q=shape(n)}
+      gl.bindBuffer(gl.ARRAY_BUFFER,q.b);gl.vertexAttribPointer(0,4,gl.FLOAT,false,0,0);
+      let P=o.p,sc=o.s;
+      if(o.bb){                                                                 /* names stay inside the picture, whatever its shape */
+        const yw=vals.HA[0],c=Math.cos(yw),d=Math.sin(yw),lat=(P[0]-vals.HB[0])*c-P[2]*d,z=vals.HA[1]-(P[0]-vals.HB[0])*d-P[2]*c,lim=Math.max(.3,z/vals.HB[1]*cv.width/cv.height*.94);
+        sc=Math.min(sc,lim*.9/q.hw);const mv=cl(lat,-(lim-q.hw*sc),lim-q.hw*sc)-lat;P=[P[0]+c*mv,P[1],P[2]-d*mv];
+      }
+      gl.uniform4f(u.O0,P[0],P[1],P[2],o.f||0);gl.uniform4f(u.O1,sc,o.pr===undefined||o.pr>=1?1:o.pr,o.b*w,o.bb||0);
+      gl.uniform4f(u.O2,(o.sp||0)*performance.now()/1000%(2*PI)+(o.rs||0),o.tr||0,o.run||0,o.rz||0);gl.uniform4f(u.OC,o.c[0],o.c[1],o.c[2],o.fl||0);
+      gl.drawArrays(gl.POINTS,0,Math.floor(q.N*part));
+    }
+  };
   const pose=(x,E)=>{
     const n=Math.floor(x/8),y=x-n*8,m=MV[ORD[((n%8)+8)%8]](x);
     let q=y<1?lerp(MV[ORD[(((n-1)%8)+8)%8]](x),m,ss(0,1,y)):m;
     /* energy: quiet music dances smaller */
     const rest=[[0,0,0,0,.03,0,0,0],[-.3,1.05,.2],[.3,1.05,.2],[-.16,0,.02],[.16,0,.02]];q=lerp(rest,q,E);
-    const [h,hl,hr,fl,fr]=q,dip=.5+.5*Math.cos(2*PI*x);
-    const spin=ORD[((n%8)+8)%8]===3?2*PI*(ss(1,4.6,y)+ss(4.8,7.6,y)):0;
+    const rt=RT.cur,W0=RT.w;if(rt)q=lerp(q,rt.q,W0*W0*(3-2*W0));
+    const [h,hl,hr,fl,fr]=q,dip=(.5+.5*Math.cos(2*PI*x))*(1-.8*W0);
+    const spin=ORD[((n%8)+8)%8]===3?2*PI*(ss(1,4.6,y)+ss(4.8,7.6,y))*(W0>0?0:1):0,turn=rt?Math.atan2(Math.sin(rt.f),Math.cos(rt.f))*(W0<1?W0*W0*(3-2*W0):1):0;
     const P=[h[0],.955+h[1]-.05*dip*(.4+.6*E),h[2]];
     const up=(a,b)=>nrm([a,1,b]),u1=up(h[3]*.35,h[4]*.35),u2=up(h[3]*1.1,h[4]*1.1),u3=up(h[3]*.7,h[4]*.6+h[7]+.12*dip);
     const S1=mad(P,u1,.25),N=mad(S1,u2,.265),Hd=mad(N,u3,.185);
@@ -3106,7 +3357,7 @@ const HOLO=(()=>{
     const arm=(k,hd)=>{const a=sh(k,hd),hi=ss(1.2,1.8,hd[1]),[e,w]=ik(a,hd,L[0],L[1],[k*(.55+.5*hi),-.75*(1-hi),-.5]);const f=nrm(sub(w,e));return[a,e,w,mad(w,nrm([f[0]+.1*k,f[1]+.1*hi,f[2]+.1]),L[2])]};
     const leg=(k,ft)=>{const a=mad(mad(P,hrv,.09*k),[0,-1,0],.03),t=[ft[0],.085+ft[1],ft[2]],[kn,an]=ik(a,t,L[3],L[4],[.3*k,0,1]);return[a,kn,an,[an[0]+.07*k,Math.max(.03,an[1]-.05-ft[1]*.8),an[2]+.17]]};
     const J=[P,S1,N,Hd,...arm(-1,hl),...arm(1,hr),...leg(-1,fl),...leg(1,fr)];
-    if(spin){const c=Math.cos(spin),s=Math.sin(spin);for(const j of J){const a=j[0]-h[0],b=j[2];j[0]=h[0]+a*c+b*s;j[2]=-a*s+b*c}}
+    const sp=spin+turn;if(sp){const c=Math.cos(sp),s=Math.sin(sp);for(const j of J){const a=j[0]-h[0],b=j[2];j[0]=h[0]+a*c+b*s;j[2]=-a*s+b*c}}
     return J;
   };
   /* what each particle belongs to. Limbs: [joint a, joint b, radius a, radius b in mm, share]; 100+ are the special parts in the shader */
@@ -3121,11 +3372,11 @@ const HOLO=(()=>{
     const pr=gl.createProgram();for(const [t,i] of [[gl.VERTEX_SHADER,'hvs'],[gl.FRAGMENT_SHADER,'hfs']]){const o=gl.createShader(t);gl.shaderSource(o,$(i).textContent.trim());gl.compileShader(o);if(!gl.getShaderParameter(o,gl.COMPILE_STATUS))console.error(gl.getShaderInfoLog(o));gl.attachShader(pr,o)}
     gl.bindAttribLocation(pr,0,'s');gl.bindAttribLocation(pr,1,'k');gl.linkProgram(pr);
     const ok=gl.getProgramParameter(pr,gl.LINK_STATUS);if(!ok)console.error('hologram program failed',gl.getProgramInfoLog(pr));
-    const u={};for(const n of 'J AG HA HB AU S1 S2 R T B M H HUE SX KT HI PX PA PB PC PD'.split(' '))u[n]=gl.getUniformLocation(pr,n);
+    const u={};for(const n of 'J AG HA HB AU S1 S2 R T B M H HUE SX KT HI PX PA PB PC PD RC'.split(' '))u[n]=gl.getUniformLocation(pr,n);
     /* the particle picture: half-float where the device can blend into it (bright spots keep their colour), 8-bit otherwise */
     const hf=gl.getExtension('OES_texture_half_float'),hl=gl.getExtension('OES_texture_half_float_linear');gl.getExtension('EXT_color_buffer_half_float');
     G={N,pr,u,ok,a:buf(sd),b:buf(kd),t:gl.createTexture(),f:gl.createFramebuffer(),ty:hf&&hl?hf.HALF_FLOAT_OES:gl.UNSIGNED_BYTE};
-    gl.bindBuffer(gl.ARRAY_BUFFER,vb);return G;
+    signProg();gl.bindBuffer(gl.ARRAY_BUFFER,vb);return G;
   };
   const size=(w,h)=>{
     if(w===W&&h===Hh)return;W=w;Hh=h;
@@ -3150,7 +3401,7 @@ const HOLO=(()=>{
     const d=adj*(1-Math.exp(-el*9));x+=d;adj-=d;
   };
   const step=(now,dt,live,beats,vals)=>{
-    init();clock(now,live,beats);
+    init();clock(now,live,beats);ritual(now,dt);
     E+=((live?cl(.55+eB*.6+eM*.4,.55,1.12):.7)-E)*Math.min(1,dt*1.5);
     const P=pose(x,E);hist.unshift([now,P]);while(hist.length>2&&hist[hist.length-2][0]<now-700)hist.pop();
     const at=a=>{const t=now-a*1000;let i=0;while(i<hist.length-1&&hist[i+1][0]>t)i++;const A=hist[i],B=hist[Math.min(i+1,hist.length-1)],k=A[0]===B[0]?0:cl((A[0]-t)/(A[0]-B[0]),0,1);return A[1].map((j,q)=>[0,1,2].map(d=>j[d]+(B[1][q][d]-j[d])*k))};
@@ -3158,20 +3409,22 @@ const HOLO=(()=>{
     /* camera: a slow orbit, closer or wider every 16 beats; tall frames stand further back so the arms fit */
     const ar=cv.width/cv.height,sh=x/16,si=Math.floor(sh),sf=ss(0,.25,sh-si),SHOT=[[4.35,1.05,1.06],[3.95,1.3,1.1],[4.8,.5,1.1],[4.1,.95,1.08]],c0=SHOT[((si-1)%4+4)%4],c1=SHOT[(si%4+4)%4],cm=c0.map((v,i)=>v+(c1[i]-v)*sf);
     tx+=(P[0][0]*.4-tx)*Math.min(1,dt*2);
-    const wide=ss(1.1,.56,ar),dist=cm[0]*(1+.34*wide)+.35*sx();
-    vals.HA=[.42*Math.sin(now*.00016)+.12*Math.sin(now*.00041),dist,cm[1],cm[2]];
+    const wide=ss(1.1,.56,ar);if(RT.cur){const k=RT.w*RT.w*(3-2*RT.w);for(let i=0;i<3;i++)cm[i]+=(RT.cam[i+1]-cm[i])*k}
+    const dist=cm[0]*(1+(.34+.3*RT.w)*wide)+.35*sx();
+    const yw=.42*Math.sin(now*.00016)+.12*Math.sin(now*.00041);
+    vals.HA=[RT.cur?yw+(RT.cam[0]-yw)*RT.w*RT.w*(3-2*RT.w):yw,dist,cm[1],cm[2]];
     vals.HB=[tx,2.85,0,Math.min((now-kT)/1000,3)];
     return{ar,wide};
   };
   /* the break: over the last 4 beats of every 32 the dancer bursts into a galaxy, and is back on the 1 */
-  const sx=()=>{const y=((x%32)+32)%32;return y<1?1-ss(-.35,.9,y):y>27.5?ss(27.5,29.3,y)*(1-ss(31.2,32.9,y)):y<.9?0:0};
+  const sx=()=>{const rb=RT.id>=0?RT.b:-1;if(rb>1&&rb<124||RT.id<0&&RT.w>0&&!RT.end)return 0;const y=rb>=0?rb%32:((x%32)+32)%32;return y<1?1-ss(-.35,.9,y):y>27.5?ss(27.5,29.3,y)*(1-ss(31.2,32.9,y)):y<.9?0:0};
   const draw=(now,vals,frac)=>{
     const g=init();if(!g.ok)return;
     const w=cv.width,h=cv.height;size(w,h);
     gl.useProgram(g.pr);gl.bindFramebuffer(gl.FRAMEBUFFER,g.f);gl.viewport(0,0,w,h);gl.clearColor(0,0,0,1);gl.clear(gl.COLOR_BUFFER_BIT);
     const u=g.u,au=x/16,ai=Math.floor(au),am=k=>((k%4)+4)%4;
     gl.uniform3fv(u.J,J);gl.uniform4fv(u.AG,AG);gl.uniform4fv(u.HA,vals.HA);gl.uniform4fv(u.HB,vals.HB);
-    gl.uniform4f(u.AU,am(ai-1),am(ai),ss(0,.16,au-ai),cl(.55+.5*eB+.25*beat,0,1.15));
+    gl.uniform4f(u.RC,...RT.col,RT.w);gl.uniform4f(u.AU,RT.w>0?am(ai):am(ai-1),RT.w>0?4:am(ai),RT.w>0?RT.w:ss(0,.16,au-ai),cl(.55+.5*eB+.25*beat,0,1.15));
     const sp=i=>Math.pow(spec[Math.min(255,Math.round(i*30+8))]/255,1.4)*1.3;gl.uniform4f(u.S1,sp(0),sp(1),sp(2),sp(3));gl.uniform4f(u.S2,sp(4),sp(5),sp(6),sp(7));
     gl.uniform2f(u.R,w,h);for(const n of ['T','B','M','H','HUE'])gl.uniform1f(u[n],vals[n]);for(const n of ['PA','PB','PC','PD'])gl.uniform3fv(u[n],vals[n]);
     gl.uniform1f(u.SX,sx());gl.uniform1f(u.KT,vals.HB[3]);
@@ -3179,10 +3432,10 @@ const HOLO=(()=>{
     gl.uniform1f(u.PX,px);gl.uniform1f(u.HI,.62*(240000/n)*(2.3*2.3)/((px*1080/h)**2));
     gl.bindBuffer(gl.ARRAY_BUFFER,g.a);gl.vertexAttribPointer(0,4,gl.UNSIGNED_SHORT,true,0,0);
     gl.enableVertexAttribArray(1);gl.bindBuffer(gl.ARRAY_BUFFER,g.b);gl.vertexAttribPointer(1,4,gl.UNSIGNED_BYTE,false,0,0);
-    gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE);gl.drawArrays(gl.POINTS,0,n);gl.disable(gl.BLEND);
+    gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE);gl.drawArrays(gl.POINTS,0,n);signs(g,vals,px,.62*(240000/n)*(2.3*2.3)/((px*1080/h)**2),n/g.N);gl.disable(gl.BLEND);
     gl.disableVertexAttribArray(1);gl.bindBuffer(gl.ARRAY_BUFFER,vb);gl.vertexAttribPointer(0,2,gl.FLOAT,false,0,0);
   };
-  return{init,step,draw,tex:()=>G&&G.t,dbg:v=>{if(v!==undefined)x=v;return{x,per,E,sx:sx(),n:G&&G.N,half:G&&G.ty!==gl.UNSIGNED_BYTE}}};
+  return{init,step,draw,busy:()=>RT.busy,rit:()=>RT,tex:()=>G&&G.t,dbg:v=>{if(v!==undefined)x=v;return{x,per,E,sx:sx(),n:G&&G.N,half:G&&G.ty!==gl.UNSIGNED_BYTE}}};
 })();
 window.HOLO=HOLO;
 
@@ -3295,7 +3548,7 @@ const frame=now=>{
     lastBeat=now;beats=gridOn?BG.idx:beats+1;hueT+=.06;
     /* flash guard: beat flashes at most 2 a second, with a short ramp instead of an instant jump */
     if(now-lastFlash>=500){lastFlash=now;flashUp=true}
-    if(S.auto&&beats%S.autoN===0){const nx=nextScene();if(nx!==S.scene){S.scene=nx;sync()}}
+    if(S.auto&&beats%S.autoN===0&&!(S.scene===25&&HOLO.busy())){const nx=nextScene();if(nx!==S.scene){S.scene=nx;sync()}}
     if(S.autoPal&&beats%S.autoPalN===0){S.pal=(S.pal+1)%PALS.length;sync()}
   }
   if(flashUp){beat=Math.min(1,beat+dt*18);if(beat>=1||now-lastFlash>90)flashUp=false}else beat*=Math.pow(.88,dt*60);
