@@ -75,6 +75,10 @@ reaches it within 1–2 minutes, including on the streamer's machine.
    **Hologram** is a particle scene: `HOLO` works out the dancer's joints on the CPU, shader `hvs` places every particle
    from them (nothing is stored between frames, so no float textures are needed), and they are drawn into their own
    buffer, which `holoS` in `fs` puts on the stage. New dance moves go in `HOLO`'s `MV` list, and their order in `ORD`.
+   His rituals are in the same place (`lesser`, `ruby`, `pillar`): each is a function of the beat (0 to 128) that returns his pose,
+   the way he faces, the camera and a list of signs to draw. Signs are point clouds made once in `shape` and drawn by shader `rvs`.
+   He faces East (toward the viewer), so South is on his right (x-). Pentagram strokes are in `STK`; keep them, and the order of the
+   quarters, as they are written in the sources. `flash-check.js` only covers 7 seconds: check a changed ritual along its whole length.
 4. **Test** (Playwright with Chromium; swiftshader is fine):
    - simulation scenes (Warp, Alive, Oil, Fire) depend on frame time, and swiftshader
      runs at only a few frames per second, so drive them with a fixed 60 fps
