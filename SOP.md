@@ -126,6 +126,7 @@ reaches it within 1–2 minutes, including on the streamer's machine.
 | 26 | Kaleidoscope | Off | It has its own exact mirrors: another one would cut a seam through the globe and the lattice (sheet checked 2026-12-22) |
 | 27 | Liquid Metal | Off | One mass over a pool: Mirror splits it down the middle and Quad loses the pool (sheet checked 2026-12-22) |
 | 28 | Deep Sea | Off | One animal with a right way up, off-centre in some shots: mirroring fuses two of them (sheet checked 2026-12-22) |
+| 29 | Black Hole | Off | One tilted subject, brighter on the side turning toward you: mirroring breaks the disc at a seam (sheet checked 2026-12-22) |
 
 All rows were checked against `tools/mirror-sheet.js` sheets on 2026-12-12.
 Re-run the sheet whenever you change a scene.
@@ -166,6 +167,7 @@ Values ease in during the transition.
 | 26 | Kaleidoscope | .06 | .42 | 1 | Cut glass should stay crisp, so almost no trail; low glow keeps the bright gems from washing out |
 | 27 | Liquid Metal | .06 | .45 | 1 | Chrome needs sharp reflections, so almost no trail; medium-low glow for the highlights |
 | 28 | Deep Sea | .22 | .55 | 1 | A little trail suits the drifting tentacles; more glow would hide the ribs and organs |
+| 29 | Black Hole | .12 | .6 | 1 | Fine streaks in the disc need a short trail; the glow suits the hot inner edge |
 
 ## Embedded images (Logo scene and like/subscribe pop-ups)
 The app stays one file, so its two images are embedded as data URIs in `index.html`
