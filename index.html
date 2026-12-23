@@ -145,7 +145,7 @@ body.dragging #drop{display:grid}
   <div class="arow"><label class="chk"><input id="autoPal" type="checkbox"> Switch colours every</label><select id="autoPalN" class="mini" aria-label="Beats between colour changes"></select><span>beats</span></div>
   <div class="row" style="margin-top:12px"><button id="fsBtn">Fullscreen</button></div>
   <p class="help"><kbd>1</kbd>–<kbd>9</kbd>, <kbd>0</kbd>, <kbd>-</kbd>, <kbd>=</kbd>, <kbd>R</kbd>, <kbd>W</kbd>, <kbd>Y</kbd>, <kbd>A</kbd>, <kbd>L</kbd>, <kbd>I</kbd>, <kbd>T</kbd>, <kbd>S</kbd>, <kbd>N</kbd>, <kbd>G</kbd>, <kbd>P</kbd>, <kbd>E</kbd>, <kbd>X</kbd>, <kbd>D</kbd>, <kbd>K</kbd>, <kbd>Q</kbd>, <kbd>J</kbd>, <kbd>Z</kbd>, <kbd>.</kbd> scenes · <kbd>B</kbd> tap tempo · <kbd>U</kbd> like/subscribe pop-up · <kbd>M</kbd> mirror · <kbd>V</kbd> canvas · <kbd>C</kbd> colours · <kbd>O</kbd> output · <kbd>H</kbd> hide · <kbd>F</kbd> fullscreen · <kbd>Space</kbd> play/pause. Controls fade while music plays; move the mouse to bring them back. For a live stream: press Live input and pick his audio interface, go fullscreen, then in OBS add a Window Capture of this browser with a Chroma Key filter (green or blue), layered above the camera. Full picture mode goes below the camera instead.</p>
-  <p class="ver">Version 4.35</p>
+  <p class="ver">Version 4.36 (test: clock fix)</p>
 </aside>
 <div id="toast" role="status"></div>
 <div id="micDlg" role="dialog" aria-modal="true" aria-labelledby="micDlgT" hidden><div class="box"><h2 id="micDlgT"></h2><div id="micDlgB"></div><div class="row"><button id="micDlgGo" class="go"></button><button id="micDlgGo2" hidden></button><a id="micDlgLink" class="go btnlink" hidden target="_blank" rel="noopener" href="https://lowriskbtc.github.io/green-screen-trip/">Open the live site</a><button id="micDlgX">Close</button></div></div></div>
@@ -3770,7 +3770,9 @@ const specBin=i=>Math.min(fbuf.length-1,Math.floor(46.875*400**(i/255)/binHz()))
 /* attack/release per 1/60 s, scaled by the frame time so slower frame rates don't hold the level up */
 let envDt=1/60;const env=(e,v)=>v>e?e+(v-e)*(1-Math.pow(.4,envDt*60)):e+(v-e)*(1-Math.pow(.88,envDt*60));
 const frame=now=>{
-  const dt=Math.min(.05,(now-last)/1000);last=now;
+  /* the browser can stamp a frame earlier than the one before it (slow loading does this): never let time run backwards,
+     or the envelopes below explode and the scene clock jumps to a huge number for good */
+  const dt=Math.max(0,Math.min(.05,(now-last)/1000))||0;last=now;
   ft+=(dt-ft)*.05;
   if(S.autoRes&&now-lastAdj>1200){
     let nd=dyn;
@@ -3844,7 +3846,8 @@ const frame=now=>{
   hue+=(hueT-hue)*Math.min(1,dt*4);
   if(!fxNow)fxNow={tr:S.trails,gw:S.glow,sp:S.speed};
   {const fk=S.xdur>0?1-Math.exp(-dt*3/Math.max(S.xdur*.5,.25)):1;fxNow.tr+=(S.trails-fxNow.tr)*fk;fxNow.gw+=(S.glow-fxNow.gw)*fk;fxNow.sp+=(S.speed-fxNow.sp)*fk}
-  t+=dt*(.35+eB*.9+eM*.6)*fxNow.sp;
+  if(!(Math.abs(eB)<9))eB=0;if(!(Math.abs(eM)<9))eM=0;if(!(Math.abs(eH)<9))eH=0;
+  t+=dt*(.35+eB*.9+eM*.6)*fxNow.sp;if(!(Math.abs(t)<1e7))t=0;
   $('mB').style.width=Math.min(100,eB*100)+'%';$('mM').style.width=Math.min(100,eM*100)+'%';$('mH').style.width=Math.min(100,eH*100)+'%';
   if(live&&!document.body.classList.contains('idle')&&now-lastMove>4000&&!$('ui').matches(':hover,:focus-within'))document.body.classList.add('idle');
   if(gl){
