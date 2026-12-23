@@ -9,7 +9,8 @@ Nothing here goes live. OBS only sends to YouTube when you click **Start Streami
 
 ## 2. Check that the visuals move
 - Click **Demo beat**. You should hear a beat and see the visuals pulse with it.
-- Try scenes **1–9**, **0**, **-**, **=**, **R**, **W**, **Y**, **A**, **L**, **I**, **T**, **S**, **N**, **G**, **P**, **E**, **X**, **D**, **K**, **Q**, **J** and **Z** (Fractal is 5, Coral is 6, Portal is 7, Circuit is 8, Torus is 9, Galaxy is 0, Rainbow Highway is -, Stealie is =, Rain is R, Warp is W, Hyperbolic is Y, Alive is A, Oil is L, Fire is I, Storm is T, Stage is S, Logo is N, Visionary is G, Trip Room is P, Aztec Eye is E, Volcano is X, Hologram is D, Kaleidoscope is K, Liquid Metal is Q, Deep Sea is J, Black Hole is Z), press **M** to change the mirror (this turns off **Auto: best mirror for each scene**; tick it again to go back), press **C** to change the colours, and press **O** to switch between Full picture, Green screen and Blue screen.
+- Try scenes **1–9**, **0**, **-**, **=**, **R**, **W**, **Y**, **A**, **L**, **I**, **T**, **S**, **N**, **G**, **P**, **E**, **X**, **D**, **K**, **Q**, **J**, **Z** and **.** (Jungle is the full stop, Fractal is 5, Coral is 6, Portal is 7, Circuit is 8, Torus is 9, Galaxy is 0, Rainbow Highway is -, Stealie is =, Rain is R, Warp is W, Hyperbolic is Y, Alive is A, Oil is L, Fire is I, Storm is T, Stage is S, Logo is N, Visionary is G, Trip Room is P, Aztec Eye is E, Volcano is X, Hologram is D, Kaleidoscope is K, Liquid Metal is Q, Deep Sea is J, Black Hole is Z), press **M** to change the mirror (this turns off **Auto: best mirror for each scene**; tick it again to go back), press **C** to change the colours, and press **O** to switch between Full picture, Green screen and Blue screen.
+- **Jungle:** press **.** The first time, dark mist shows for a moment while its pictures load (about 2 MB). Leaves, trunks and stones should slide past each other cleanly as the camera moves.
 - **Hologram rituals:** on Hologram (D), a **Hologram: what he does** row appears under the scenes. Try LBRP, LIRP, Star Ruby and Middle Pillar (each takes 128 beats, about a minute). With **Dance + rituals** the first one starts within about 40 beats, and auto rotation waits for it to finish.
 - Press **U** a few times (wait about 8 seconds between presses): Hit That Sub and Sub Life should pop in at the bottom left, Double Tap at the bottom right, each on a beat. Switch the Canvas to **9:16** and press **U** again: Double Tap should sit on the right side about halfway down (by YouTube's Like button on a phone) and the subscribe ones at the lower left. In Green screen output the pop-up should show over the green, with no see-through holes in the Sub Life letters.
 - Click **Demo beat** again to stop it.
@@ -100,7 +101,7 @@ If there's a green screen behind you, the visuals can replace it. You, your keyb
 ## Keys
 | Key | Action |
 | --- | --- |
-| 1–9, 0, -, =, R, W, Y, A, L, I, T, S, N, G, P, E, X, D, K, Q, J, Z | Switch scene (0 Galaxy, - Rainbow Highway, = Stealie, R Rain, W Warp, Y Hyperbolic, A Alive, L Oil, I Fire, T Storm, S Stage, N Logo, G Visionary, P Trip Room, E Aztec Eye, X Volcano, D Hologram, K Kaleidoscope, Q Liquid Metal, J Deep Sea, Z Black Hole) |
+| 1–9, 0, -, =, R, W, Y, A, L, I, T, S, N, G, P, E, X, D, K, Q, J, Z, . | Switch scene (. Jungle, 0 Galaxy, - Rainbow Highway, = Stealie, R Rain, W Warp, Y Hyperbolic, A Alive, L Oil, I Fire, T Storm, S Stage, N Logo, G Visionary, P Trip Room, E Aztec Eye, X Volcano, D Hologram, K Kaleidoscope, Q Liquid Metal, J Deep Sea, Z Black Hole) |
 | V | Canvas: fill, 16:9, 9:16 |
 | M | Mirror: off, mirror, quad (turns Auto off) |
 | C | Next colour set |
