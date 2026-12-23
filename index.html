@@ -189,19 +189,40 @@ vec3 kal(vec2 p){
   c+=pal(x+.3)*bar*.9+BT*.25*pal(r+.5);
   return c;
 }
+/* == tun == */
+/* Tunnel: a living, winding throat of ribs and glowing membranes, marched in 3D */
+vec2 tuP(float z){return vec2(sin(z*.23)*.75+sin(z*.11+1.)*.6,cos(z*.19)*.65);}
+float tuD(vec3 P){
+  vec2 v=P.xy-tuP(P.z);float a=atan(v.y,v.x)+.35*sin(P.z*.31),rb=pow(.5+.5*cos(5.0265*P.z),4.),fl=pow(.5+.5*cos(a*8.),4.);
+  return 1.2+.07*B*sin(P.z*1.3-T*2.)-.20*rb-.15*fl*(1.-.6*rb)-length(v);
+}
 vec3 tun(vec2 p){
-  float r=max(length(p),.001),a=atan(p.y,p.x);
-  a+=sin(T*.3+r*3.)*.4*M;
-  float u=.35/r+T*1.2,v=a/3.14159;
-  float pat=sin(u*6.+sin(v*9.42478+T)*2.)*sin(v*12.56637+u*1.5);
-  float f=fbm(vec2(u*.5,0.)+vec2(cos(a),sin(a))*1.5+T*.1);
-  vec3 c=pal(u*.08+f+cos(a)*.15)*(smoothstep(-.2,.8,pat+f*.6)*.95+.08);
-  c=lit(c,smoothstep(-.2,.8,pat+f*.6)*.5+f*.5,.05*r);
-  float seam=min(max(band(u*2.,.025),band(a*12./6.28318+sin(u)*.3,.02)),1.3);
-  c=c*(1.-.35*seam)+pal(u*.08+f+.5)*seam*(.35+H*.6+BT*.6)*smoothstep(.04,.25,r);
-  c*=smoothstep(0.,.35,r)*(.85+B*.6);
-  c+=smoothstep(.85,1.,sin(u*2.-T*3.))*(BT+H*.4)*pal(u*.1+.5);
-  return c;
+  float z0=T*1.15;vec3 ro=vec3(tuP(z0),z0),ta=vec3(tuP(z0+2.4),z0+2.4),f=normalize(ta-ro),rt=normalize(cross(vec3(sin(T*.13)*.4,1.,0.),f)),up=cross(f,rt);
+  vec3 rd=normalize(f*.72+p.x*rt+p.y*up);
+  float t=.1,g=0.;
+  for(int i=0;i<52;i++){float d=tuD(ro+rd*t);if(d<.0015*t||t>16.)break;t+=d*.76;}
+  vec3 P=ro+rd*t;vec2 e=vec2(.003+.0015*t,0.);
+  vec3 N=normalize(vec3(tuD(P+e.xyy)-tuD(P-e.xyy),tuD(P+e.yxy)-tuD(P-e.yxy),tuD(P+e.yyx)-tuD(P-e.yyx)));
+  vec2 v=P.xy-tuP(P.z);float a=atan(v.y,v.x)+.35*sin(P.z*.31),pz=P.z*.8,ri=floor(pz+.5),rb=pow(.5+.5*cos(6.28318*pz),4.),aw=.004*t;
+  float ca=a*8./6.28318,ci=mod(floor(ca+8.),8.),cf=fract(ca),zf=fract(pz),zi=floor(pz);
+  /* membranes between the ribs, each lit from behind by its own part of the music */
+  vec2 mu=vec2(cf-.5,zf-.5)*2.;float pane=smoothstep(.86,.62,max(abs(mu.x),abs(mu.y)));
+  float lv=spec(.04+.85*h(vec2(ci,mod(zi,16.)))),w=fbm(vec2(cos(a),sin(a))*3.5+vec2(P.z*1.4,-P.z*.7)),vn=abs(fract(w*5.+T*.08)-.5);
+  float ht=.07*sin(a*2.+P.z*.2);vec3 A=pal(P.z*.045+ht),A2=pal(P.z*.045+.45+w*.3+ht);
+  float vein=smoothstep(.10+aw,.015,vn);
+  float k=length(P-(ro+f*1.1));vec3 L=normalize(ro+f*1.1+up*.25-P),V=-rd,Hh=normalize(L+V);
+  float df=max(dot(N,L),0.),sp=pow(max(dot(N,Hh),0.),48.),fr=pow(1.-max(dot(N,V),0.),3.);
+  vec3 c=mix(vec3(.035,.025,.05),A*.22,.6)*(.25+1.5*df/(1.+k*k*.12));
+  /* panels rushing past the camera even out, so the walls glide by instead of flashing */
+  float nr=smoothstep(.7,3.2,t),lq=.16+1.5*lv*lv;lq=mix(.42+.30*B,lq,nr);float pq=mix(.30,pane,.35+.65*nr);
+  c+=A*A*pq*lq*(.35+.9*w)+A2*pane*vein*(.35+1.3*lv+.6*H);
+  /* a strip of light on the crest of every rib; the kick sends a bright one racing ahead */
+  float wv=exp(-pow(P.z-z0-(1.-BT)*13.,2.)*.35)*BT,cr=abs(fract(pz+.5)-.5);
+  c+=(pal(ri*.11+.2)+.12)*(smoothstep(.030+aw,.010,cr)*(.8+.6*B)*(.5+.5*nr)+.010/(cr+.02)*.5)*(.5+.5*spec(fract(ri*.137)));
+  c+=(A2+A*.5)*wv*(.10+.55*pane+rb*.6)*smoothstep(1.,4.,t);
+  float dr=n(vec2(ca*7.,P.z*16.));c+=(vec3(1.,.96,.92)*sp*(.12+.75*smoothstep(.55,.95,dr))*(.4+.6*rb)+A2*fr*.45)*(1.+.8*H)/(1.+k*.18);
+  vec3 fog=pal(z0*.045+.62)*(.42+.45*B);c=mix(fog,c,exp(-t*t*.014));
+  return c*(1.-.25*dot(p,p));
 }
 vec3 spi(vec2 p){
   p*=1.-B*.1;
@@ -2936,10 +2957,10 @@ const SCENES=['Mandala','Tunnel','Spiral','Melt','Fractal','Coral','Portal','Cir
 const ASPECTS=['Fill window','16:9','9:16'];
 const MIRRORS=['Off','Mirror','Quad'];
 /* best mirror per scene: Mandala Off, Tunnel Quad, Spiral Off, Melt Mirror, Fractal Mirror, Coral Mirror, Portal Off, Circuit Off, Torus Quad */
-const BEST_MIR=[0,2,0,1,1,1,0,0,2,0,0,0,0,1,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0];
+const BEST_MIR=[0,0,0,1,1,1,0,0,2,0,0,0,0,1,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0];
 const mir=()=>S.mirAuto?BEST_MIR[S.scene]:S.mirror;
 /* best [trails, glow, speed] per scene; see SOP.md for the reasoning */
-const BEST_FX=[[.35,.6,.9],[.55,.55,1.1],[.5,.6,1],[.65,.5,.8],[.45,.75,1],[.25,.35,.8],[.6,.8,1],[.2,.65,.9],[.4,.55,.9],[.55,.65,1.1],[.25,.75,1.15],[.2,.55,.9],[.35,.85,1],[.1,.35,1],[.2,.45,1],[.15,.45,1],[.1,.45,1],[.1,.6,1],[.2,.7,1],[.12,.75,1],[.08,.35,1],[.15,.6,1],[.12,.7,1],[.08,.45,1],[.15,.6,1],[0,.55,1],[.06,.42,1],[.06,.45,1],[.22,.55,1],[.12,.6,1],[.04,.34,1],[.06,.5,1]];
+const BEST_FX=[[.35,.6,.9],[.12,.55,1],[.35,.55,1],[.65,.5,.8],[.45,.75,1],[.25,.35,.8],[.6,.8,1],[.2,.65,.9],[.4,.55,.9],[.55,.65,1.1],[.25,.75,1.15],[.2,.55,.9],[.35,.85,1],[.1,.35,1],[.2,.45,1],[.15,.45,1],[.1,.45,1],[.1,.6,1],[.2,.7,1],[.12,.75,1],[.08,.35,1],[.15,.6,1],[.12,.7,1],[.08,.45,1],[.15,.6,1],[0,.55,1],[.06,.42,1],[.06,.45,1],[.22,.55,1],[.12,.6,1],[.04,.34,1],[.06,.5,1]];
 const fxFor=i=>{const m=S.fxMan&&S.fxMan[i];return !S.fxAuto&&m?m:BEST_FX[i]};
 let fxScene=-1;
 const applyFx=()=>{const f=fxFor(S.scene);S.trails=f[0];S.glow=f[1];S.speed=f[2];fxScene=S.scene};
