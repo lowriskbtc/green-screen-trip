@@ -1561,7 +1561,7 @@ vec3 vFount(vec2 w,float V,float sd,float spread){
   return acc;
 }
 vec3 volS(vec2 p){
-  float pt=1.+.6*smoothstep(1.,.56,R.x/R.y);p*=pt;
+  float pt=1.4+.2*smoothstep(1.,.56,R.x/R.y);p*=pt;   /* stand far enough back that the whole mountain and its fountain fit on a wide screen too */
   /* camera: low on the plain, drifting slowly */
   float ca=.22*sin(T*.03);
   vec3 ro=vec3(6.8*sin(ca),.75+.08*sin(T*.07),-6.8*cos(ca)),ta=vec3(0.,1.05,0.);
