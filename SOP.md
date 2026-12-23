@@ -195,7 +195,7 @@ Apart from Jungle (below), the app stays one file, so these two images are embed
 
 ## Undoing the 4.38 scene upgrades
 
-Version 4.38 rebuilt 12 scenes and moved the Volcano camera back, one commit per scene.
+Version 4.38 rebuilt 12 scenes and moved the Volcano camera back, each scene in its own commits.
 
-- One scene: `git log --oneline` shows a commit starting with its name (`Storm: ...`). `git revert <commit>` brings the old one back and leaves the rest. Then put its row in this file and in `README.md` back too.
+- One scene: `git log --oneline` shows the commits starting with its name (`Storm: ...`; Stage and Rainbow Highway have more than one). `git revert` them, newest first, which brings the old one back and leaves the rest. Then put its row in this file and in `README.md` back too.
 - Everything: the branch `backup-2026-12-23-v4.37` is an exact copy of 4.37. Don't change that branch.
