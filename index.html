@@ -947,85 +947,84 @@ uniform sampler2D OS;
 /* ---- Storm ---- */
 uniform vec2 LS;
 float n1(float x){float i=floor(x);return mix(h(vec2(i,7.3)),h(vec2(i+1.,7.3)),fract(x));}
-float cloudD(vec2 q,float t){
-  vec2 w=vec2(fb3(q*1.1+vec2(t*.035,0.)),fb3(q*1.1+vec2(5.2,-t*.02)));
-  return fbm(q*1.7+w*1.3+vec2(t*.05,0.));
-}
-float cloudL(vec2 q,float t){return fb3(q*1.7+vec2(t*.05,0.)+.6);}
 float boltX(float y,float sd){return (n1(y*7.+sd)-.5)*.16+(n1(y*19.+sd*3.1)-.5)*.055+(n1(y*53.+sd*7.7)-.5)*.018;}
-float bolt(vec2 p,vec2 top,float bot,float sd,float w){
-  float y=top.y-p.y,L=top.y-bot;
-  if(y<-.1||y>L+.02)return 0.;
-  float d=1.;vec2 a=vec2(0.);
-  for(int i=0;i<6;i++){float yy=clamp(y+(float(i)-2.5)*.006,0.,L);vec2 b=vec2(top.x+boltX(yy,sd)*smoothstep(0.,.08,yy),top.y-yy);
-    if(i>0){vec2 pa=p-a,ba=b-a;d=min(d,length(pa-ba*clamp(dot(pa,ba)/dot(ba,ba),0.,1.)));}a=b;}
-  float c=smoothstep(w*1.6,w*.4,d)+exp(-d*55.)*.5+exp(-d*12.)*.18;
-  for(int i=0;i<3;i++){
-    float fi=float(i),y0=L*(.15+.55*h(vec2(sd,fi))),sg=h(vec2(fi,sd))<.5?-1.:1.,bl=L*(.15+.25*h(vec2(sd+fi,3.)));
-    float yy=y-y0;
-    if(y>=0.&&yy>0.&&yy<bl){
-      float bx=top.x+boltX(y0,sd)+sg*yy*(.35+.4*h(vec2(fi,sd+1.)))+(n1(yy*31.+sd+fi*9.)-.5)*.03;
-      float db=abs(p.x-bx)*.8,fade=1.-yy/bl;
-      c+=(smoothstep(w,w*.25,db)+exp(-db*70.)*.35)*fade*.75;
-    }
-  }
-  return c*smoothstep(L+.02,L-.02,y);
+/* == stormS == */
+/* Storm: a supercell over a flooded plain. The cloud is a real volume, marched; lightning lights it from inside,
+   and everything is mirrored in the water. One march per pixel: below the horizon the ray is simply turned back up. */
+float sn3(vec3 p){vec3 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);vec2 a=i.xy+i.z*vec2(37.,17.),b=a+vec2(37.,17.);
+  return mix(mix(mix(h(a),h(a+vec2(1.,0.)),f.x),mix(h(a+vec2(0.,1.)),h(a+1.),f.x),f.y),mix(mix(h(b),h(b+vec2(1.,0.)),f.x),mix(h(b+vec2(0.,1.)),h(b+1.),f.x),f.y),f.z);}
+float stD(vec3 P,float lod){
+  float r=length(P.xz-vec2(0.,9.));
+  /* the whole storm turns slowly; its underside hangs in rolls and drops to a wall cloud in the middle */
+  float an=T*.018*(1.+3./(1.+r*.35)),c=cos(an),s=sin(an);vec3 Q=P;Q.xz=mat2(c,-s,s,c)*(P.xz-vec2(0.,9.));
+  float base=1.55-.75*exp(-r*r*.055)+.18*sin(r*1.5-T*.25),d=sn3(Q*vec3(.62,.9,.62)+vec3(0.,-T*.05,0.))*.56;
+  if(lod<.5)d+=.20;else d+=(1.-abs(sn3(Q*vec3(1.5,1.7,1.5)+vec3(3.,-T*.09,0.))*2.-1.))*.34;
+  if(lod>.5)d+=(1.-abs(sn3(Q*3.6+vec3(0.,-T*.14,7.))*2.-1.))*.15*smoothstep(15.,5.,r+3.)+.035;
+  return smoothstep(-.05,.6,P.y-base)*.62+d*1.75-1.17-.05*max(P.y-3.2,0.)-.004*r;
+}
+/* a bolt: a jagged channel with forks that thin out. Returns the hot core and the glow around it */
+vec2 stB(vec2 p,vec2 a,float bot,float sd,float w){
+  float L=a.y-bot,y=a.y-p.y;vec2 o=vec2(0.);if(y<0.)return o;
+  for(int i=0;i<6;i++){float fi=float(i),y0=i==0?0.:L*(.10+.62*h(vec2(sd,fi))),ln=i==0?L:L*(.18+.30*h(vec2(sd+fi,3.)));
+    float yy=y-y0;if(yy<0.||yy>ln)continue;
+    float sg=h(vec2(fi,sd))<.5?-1.:1.,x=a.x+boltX(y0,sd)*1.6*step(.5,fi)+(i==0?boltX(y,sd)*1.6:sg*yy*(.30+.55*h(vec2(fi,sd+1.)))+(boltX(yy*1.7,sd+fi*7.)-boltX(0.,sd+fi*7.))*1.1);
+    float d=abs(p.x-x)*.82,q=i==0?1.:(1.-yy/ln)*.75,ww=w*(i==0?1.5:.8);
+    o+=vec2(smoothstep(ww*1.8,ww*.3,d),exp(-d*60.)*.42+exp(-d*13.)*.16)*q;}
+  return o;
 }
 vec3 stormS(vec2 p){
-  float asp=R.x/R.y,pt=smoothstep(1.1,.6,asp),ts=T*.6;
-  vec2 q=p*mix(1.,1.12,pt);
-  float hx=fbm(vec2(q.x*2.3,1.7));
-  float gnd=-.43+.06*hx+.025*n(vec2(q.x*9.,3.));
-  /* lightning: a new bolt on each beat, with restrikes as the flash dies */
-  float sd=LS.y*1.731,bx=(h(vec2(sd,1.))-.5)*min(asp,1.6)*.75/mix(1.,1.12,pt);
-  float fl=LS.x;
-  vec2 top=vec2(bx,.06+.08*h(vec2(sd,2.)));
-  /* sheet lightning deep in the clouds on the highs */
-  float sh=smoothstep(.55,.85,n(vec2(T*.3,3.7)))*(.2+.45*H);
-  vec2 sp2=vec2((n(vec2(T*.08,8.))-.5)*asp*.9,.15+.25*n(vec2(T*.08,9.)));
-  /* clouds: a churning ceiling of billows with drooping pouches on its underside */
-  float base=.0+.05*sin(q.x*3.+ts*.2)+.04*fbm(vec2(q.x*4.,ts*.1));
-  vec2 cq=q*vec2(1.,1.25)+vec2(ts*.04,0.);
-  float d=cloudD(cq,ts),d2=fb3(cq*4.3+vec2(ts*.09,ts*.02));
-  float pouch=pow(n(vec2(q.x*6.5+ts*.12,q.y*4.5+ts*.04)),3.)*.25*smoothstep(.15,-.08,q.y-base);
-  float field=d+.22*d2+(q.y-base)*1.1+pouch;
-  float cov=smoothstep(.36,.6,field),den=smoothstep(.4,1.,field);
-  float lo=cloudL(cq,ts),up=lo-cloudL(cq+vec2(0.,.04),ts),dn=lo-cloudL(cq-vec2(0.,.04),ts);
-  vec3 cc=vec3(.03,.034,.055)+vec3(.06,.065,.1)*d2*d2*1.4;
-  cc+=vec3(.1,.11,.16)*max(up,0.)*2.8;
-  cc+=pal(.62)*max(dn,0.)*1.8*smoothstep(.45,-.05,q.y-base)*(.6+.5*M);
-  cc+=pal(.62)*.1*smoothstep(.25,-.08,q.y-base);
-  float pk=smoothstep(.55,.8,fb3(cq*.8+vec2(ts*.03,-ts*.02)));
-  cc+=pal(.55+d*.4)*pk*den*(.04+.1*M);
-  cc*=.8+1.*smoothstep(.36,.9,field);
-  vec3 flc=mix(vec3(.55,.62,1.),pal(.6+sd*.13)*1.2,.35);
-  float occ=0.;
-  for(int i=1;i<5;i++){vec2 sq=mix(q,top,float(i)/5.);occ+=cloudL(sq*vec2(1.,1.25)+vec2(ts*.04,0.),ts)*smoothstep(-.1,.2,sq.y-base);}
-  float g1=fl/(1.+dot(q-top,q-top)*14.)*exp(-occ*.9);
-  float occ2=0.;
-  for(int i=1;i<4;i++){vec2 sq=mix(q,sp2,float(i)/4.);occ2+=cloudL(sq*vec2(1.,1.25)+vec2(ts*.04,0.),ts);}
-  float g2=sh/(1.+dot(q-sp2,q-sp2)*10.)*exp(-occ2*.8);
-  vec3 sky=vec3(.012,.014,.026)+pal(.62)*.03*smoothstep(-.1,-.45,q.y)+vec3(.02,.025,.05)*smoothstep(-.5,.3,q.y);
-  vec3 c=mix(sky,cc,cov);
-  c+=flc*(g1*(1.15+.9*den)+g2*(1.+1.3*den))*mix(.35,1.,cov);
-  c+=flc*(fl*.035+sh*.03)*(1.-cov);
-  /* the bolt itself, partly hidden where it's inside the cloud */
-  float bv=bolt(q,top,gnd,sd,1.4/R.y)*fl;
-  bv*=1.-.75*smoothstep(-.05,.15,q.y-base);
-  c+=mix(vec3(.75,.82,1.),flc,.3)*bv*2.2;
-  /* rain, lit by the flashes */
-  float rn=rainL(q,32.,1.1,0.)*.55+rainL(q*1.6+.3,44.,1.5,9.)*.4;
-  c+=vec3(.25,.3,.4)*rn*(.12+fl*.9+sh*.3)*smoothstep(.2,-.2,q.y-base);
-  /* wet hills below, catching the light */
-  if(q.y<gnd){
-    vec3 gc=vec3(.006,.008,.012);
-    float rim=exp(-(gnd-q.y)*90.);
-    gc+=flc*(fl*.5+sh*.12)*(rim*.8+.06)*(1.-.6*abs(q.x-bx));
-    float wet=smoothstep(.0,.06,gnd-q.y)*exp(-(gnd-q.y)*6.);
-    gc+=flc*fl*wet*.15*(.5+.5*n(vec2(q.x*30.,q.y*90.)));
-    c=gc;
+  float asp=R.x/R.y,pt=smoothstep(1.1,.6,asp),hz=-.17,fl=LS.x,sd=LS.y*1.731;
+  p*=mix(1.,1.18,pt);
+  float wet=step(p.y,hz-.004);vec2 q=p;
+  /* water: the picture above, turned over and shaken by the wind, stretched into streaks further out */
+  float yy=max(hz-p.y,.0005),z=.22/yy;
+  if(wet>.5){vec2 w=vec2(p.x*z*3.4,z*5.);float s1=n(w*vec2(1.,1.6)+vec2(T*.5,-T*1.1))-.5,s2=n(w*vec2(3.1,4.3)+vec2(-T*.8,-T*1.7))-.5,fa=1./(1.+z*.35);
+    q=vec2(p.x+(s1*.05+s2*.035)*fa,2.*hz-p.y+(s1*.11+s2*.09)*fa*(1.+.6*B));q.y=max(q.y,hz+.003);}
+  vec3 ro=vec3(0.,.35,0.),rd=normalize(vec3(q.x,q.y-hz,.80));
+  float bx=(h(vec2(sd,1.))-.5)*min(asp,1.7)*.72;vec2 top=vec2(bx,.13+.10*h(vec2(sd,2.)));
+  /* the strike lights the cloud from a point inside it; sheet lightning wanders deeper in */
+  vec3 LP=vec3(bx/.80*8.,2.5,8.),SP2=vec3(sin(T*.23)*6.,3.1,11.+3.*cos(T*.17));
+  float sh=smoothstep(.45,.85,n(vec2(T*.55,3.7)))*(.35+.75*H+.25*M);
+  vec3 flc=mix(vec3(.62,.70,1.),pal(.6+sd*.13)*1.1,.30),shc=mix(vec3(.5,.55,1.),pal(.55)*1.2,.55);
+  /* sky behind: a strip of last light under the storm */
+  vec3 dusk=mix(vec3(.35,.22,.20),pal(.12)*.5,.45),sky=vec3(.034,.034,.058)+dusk*exp(-max(q.y-hz,0.)*9.)*(.55+.25*B)+vec3(.02,.03,.05)*exp(-abs(q.y-hz)*2.5);
+  vec3 c=vec3(0.);float tr=1.;
+  float t=max((.75-ro.y)/max(rd.y,.012),2.),st=(min(13.,(4.4-ro.y)/max(rd.y,.012))-t);
+  if(st>0.&&t<13.){
+    st=st/26.;t+=st*(.25+.5*h(mod(gl_FragCoord.xy,61.)*.37));
+    for(int i=0;i<26;i++){
+      vec3 P=ro+rd*t;float d=stD(P,1.);
+      if(d>0.){
+        float u=stD(P+vec3(-.15,-.38,-.25),0.),df=clamp((d-u)*2.1+.12,0.,1.),tp=clamp((u-d)*1.6+.3,0.,1.);
+        vec3 e=vec3(.050,.062,.110)*(.35+1.1*tp)+dusk*1.5*df*exp(-max(P.y-.8,0.)*1.05)+pal(.62)*.13*df*(1.+1.6*M);
+        /* deep folds stay dark, thin edges catch the light */
+        float oc=exp(-max(d,0.)*3.4);e*=.17+2.0*oc*oc;
+        vec3 l1=P-LP,l2=P-SP2;
+        e+=flc*fl*(4.2/(1.+dot(l1,l1)*.55)+.10)*exp(-max(d,0.)*2.2)+shc*sh*1.5/(1.+dot(l2,l2)*.42)*exp(-d*1.6);
+        float a=1.-exp(-d*st*11.);c+=e*a*tr*1.25;tr*=1.-a;if(tr<.05)break;
+      }
+      t+=st;
+    }
   }
-  return c;
+  c+=sky*tr*(1.+.25*fl);
+  /* rain shafts hanging under the cloud, blown sideways, lit by the strikes */
+  float sx=q.x+(q.y-hz)*.22,shf=smoothstep(.42,.80,n(vec2(sx*3.1+T*.03,1.))*.7+.3*n(vec2(sx*23.,q.y*2.-T*2.)))*smoothstep(.26,.02,q.y-hz);
+  c=mix(c,vec3(.05,.058,.085)+dusk*.12+flc*fl*.16*exp(-abs(q.x-bx)*2.5),shf*.5);
+  /* hills on the horizon, with a few lit windows */
+  float hh=hz+.018+.035*n(vec2(q.x*3.1,4.))+.012*n(vec2(q.x*13.,9.));
+  vec2 b=stB(q,top,hz+.012,sd,1.3/R.y);float vis=mix(1.,.25,smoothstep(.02,.20,q.y));
+  c+=(vec3(.92,.95,1.)*b.x*1.9*vis+flc*b.y*.75*(.5+.5*vis))*fl;
+  if(q.y<hh){float ed=smoothstep(.007,.0,hh-q.y);c=vec3(.007,.009,.015)+(dusk*.10+flc*fl*.45*exp(-abs(q.x-bx)*3.))*ed;
+    vec2 wi=floor(vec2(q.x*170.,(q.y-hz)*170.));c+=vec3(1.,.66,.30)*step(.975,h(wi+3.))*step(wi.y,1.)*(.35+.65*spec(h(wi+9.)));}
+  if(wet>.5){
+    float fr=.35+.6*exp(-yy*4.5);c=c*fr*vec3(.88,.94,1.)+vec3(.004,.007,.012);
+    /* rings where drops land */
+    vec2 w=vec2(p.x*z,z)*7.,id=floor(w);float ph=fract(T*(.8+.5*h(id))+h(id+5.)),dd=length((fract(w)-.5-.25*(vec2(h(id+1.),h(id+2.))-.5))),rg=exp(-pow((dd-ph*.42)*22.,2.))*(1.-ph)*step(.35,h(id+floor(T*(.8+.5*h(id))+h(id+5.))));
+    c+=(vec3(.10,.12,.17)+flc*fl*.5)*rg*smoothstep(3.2,.5,z)*(.6+H);
+  }
+  float rn=rainL(p,30.,1.25,0.)*.8+rainL(p*1.5+.3,44.,1.6,9.)*.5;
+  c+=(vec3(.10,.12,.16)+flc*fl*.45)*rn*(.45+.6*H);
+  return c*(1.-.22*dot(p,p));
 }
 /* ---- Stage ---- */
 uniform vec3 PY;
