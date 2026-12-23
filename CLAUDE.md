@@ -1,6 +1,6 @@
 # Green Screen Trip
 
-A single-file WebGL music visualizer (`index.html`) used live on a YouTube stream
+A WebGL music visualizer (`index.html`, plus `jungle.js` with the pictures for one scene) used live on a YouTube stream
 through OBS. `main` is live on GitHub Pages, and every push reaches the streamer.
 
 **Before changing anything, read and follow `SOP.md`.** That covers the new-scene

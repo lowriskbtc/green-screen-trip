@@ -127,6 +127,7 @@ reaches it within 1–2 minutes, including on the streamer's machine.
 | 27 | Liquid Metal | Off | One mass over a pool: Mirror splits it down the middle and Quad loses the pool (sheet checked 2026-12-22) |
 | 28 | Deep Sea | Off | One animal with a right way up, off-centre in some shots: mirroring fuses two of them (sheet checked 2026-12-22) |
 | 29 | Black Hole | Off | One tilted subject, brighter on the side turning toward you: mirroring breaks the disc at a seam (sheet checked 2026-12-22) |
+| 30 | Jungle | Off | A photograph with a direction: mirrored it stops looking real and the stream splits (sheet checked 2026-12-23) |
 
 All rows were checked against `tools/mirror-sheet.js` sheets on 2026-12-12.
 Re-run the sheet whenever you change a scene.
@@ -168,9 +169,19 @@ Values ease in during the transition.
 | 27 | Liquid Metal | .06 | .45 | 1 | Chrome needs sharp reflections, so almost no trail; medium-low glow for the highlights |
 | 28 | Deep Sea | .22 | .55 | 1 | A little trail suits the drifting tentacles; more glow would hide the ribs and organs |
 | 29 | Black Hole | .12 | .6 | 1 | Fine streaks in the disc need a short trail; the glow suits the hot inner edge |
+| 30 | Jungle | .04 | .34 | 1 | Almost no trail keeps the leaves sharp; low glow, or the mist turns milky |
+
+## The Jungle scene's pictures (`jungle.js`)
+About 2 MB, so they sit in their own file, loaded when the scene is first shown (on a computer also in the background after 9 seconds).
+It is a script holding data URIs, not image files, so it also works when the page is opened from disk. **Always ship it with `index.html`**,
+in the Claude artifact too. If it is missing, Jungle shows mist and a message, and auto rotation skips it.
+- `c`: the photo (2688x1512). `p`: what is behind the near plants (top half), then behind the two big trunks as well (bottom half).
+- `d`: grey 1344x3780. Two full-size cut-outs (near plants, trunks), then half-size pairs: near and trunk closeness, background closeness
+  and water, glow and leaves, normal x and y, daylight and original closeness, where `p` replaces `c` (near, trunks). Closeness is 5/z.
+Camera moves (`JSHOT`) have to stay small: only a little was painted in behind each plant.
 
 ## Embedded images (Logo scene and like/subscribe pop-ups)
-The app stays one file, so its two images are embedded as data URIs in `index.html`
+Apart from Jungle (below), the app stays one file, so these two images are embedded as data URIs in `index.html`
 (a separate file would not load as a WebGL texture when the page is opened from disk).
 - `LOGO_PNG`: the Logo scene's letters, cut out of the supplied picture. RGB channels are
   data, not colour: R = chrome shading, G = letter mask, B = bevel depth.
