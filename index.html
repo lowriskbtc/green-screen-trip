@@ -1048,85 +1048,106 @@ vec3 pyro(vec2 p,float x0,float base,float e,float sd,float ws){
   float t=fl*(1.15-u*.75)*e;
   return vec3(1.,.42,.1)*smoothstep(0.,.35,t)*1.5+vec3(.3,.45,.25)*smoothstep(.3,.75,t)+vec3(0.,.15,.4)*smoothstep(.65,1.,t);
 }
-float crowd(vec2 p,float row,float base,float sc,float arms){
-  float m=0.;
-  vec2 g=vec2(p.x*sc+row*13.1,(p.y-base)*sc);
-  float id=floor(g.x);
+/* == stageS == */
+/* one row of people: heads, shoulders, bent arms in the air, a few phones. They jump: up on the beat and down again, each a little different */
+vec3 crowdJ(vec2 p,float row,float base,float sc,float arms){
+  float m=0.,ph=0.,rm=0.,jp=BT*(1.-BT)*4.;vec2 g=vec2(p.x*sc+row*13.1,(p.y-base)*sc);float id=floor(g.x);
   for(int k=-1;k<=1;k++){
-    float i=id+float(k),r=h(vec2(i,row));
-    float cx=i+.5+(r-.5)*.5,hy=.55+.35*h(vec2(i,row+3.))+.12*sin(T*2.4+i*1.7)*BT;
-    vec2 hp=vec2(cx,hy+.2);
-    m=max(m,smoothstep(.36,.3,length((g-hp)*vec2(1.,.85))));
-    m=max(m,smoothstep(.05,0.,max(abs(g.x-cx)-.6-.18*clamp(hy-.1-g.y,0.,1.),g.y-hy)));
-    if(h(vec2(i,row+7.))<arms){
-      float sg=h(vec2(i,row+9.))<.5?-1.:1.,sw=sin(T*2.+i*2.3)*.35+BT*.25;
-      vec2 sh=vec2(cx+sg*.42,hy-.1),hd=sh+vec2(sg*(.25+.2*sw),1.25+.25*h(vec2(i,row+11.)));
-      vec2 pa=g-sh,ba=hd-sh;float dl=length(pa-ba*clamp(dot(pa,ba)/dot(ba,ba),0.,1.));
-      m=max(m,smoothstep(.13,.07,dl));
-      m=max(m,smoothstep(.2,.13,length(g-hd)));
-    }
+    float i=id+float(k),r=h(vec2(i,row)),r3=h(vec2(i,row+3.)),r7=h(vec2(i,row+7.));
+    float cx=i+.5+(r-.5)*.45+.07*sin(T*1.7+i*2.1),hy=.55+.35*r3+jp*(.16+.30*r7)*(.4+B);
+    vec2 hp=vec2(cx,hy+.30),q=(g-hp)*vec2(1.06,.86);float hr=.235+.03*r;
+    float d=length(q)-hr;d=min(d,max(abs(g.x-cx)-.10,abs(g.y-hy-.02)-.12));                       /* head and neck */
+    if(r3>.62)d=min(d,length((g-hp-vec2(0.,.03))*vec2(.92,.8))-hr-.035);                             /* hair */
+    if(r3<.16)d=min(d,max(length((g-hp-vec2(0.,.10))*vec2(.55,1.6))-.20,-(g.y-hp.y-.02)));           /* cap */
+    vec2 b=vec2(abs(g.x-cx),g.y-hy+.10);d=min(d,length(max(vec2(b.x-.30-.16*clamp(hy-.35-g.y,0.,1.),b.y),0.))-.13);           /* shoulders and body */
+    if(r7<arms){float both=step(r7,arms*.55);
+      for(int s=0;s<2;s++){float sg=s==0?1.:-1.;if(both<.5&&(r<.5)!=(s==0))continue;
+        float sw=sin(T*2.2+i*2.3+float(s))*.10+BT*.10;vec2 sh=vec2(cx+sg*.33,hy-.06),el=sh+vec2(sg*(.17+.05*r),.36),hd=el+vec2(sg*(-.02+sw),.50+.16*h(vec2(i,row+11.)));
+        vec2 pa=g-sh,ba=el-sh;float t=clamp(dot(pa,ba)/dot(ba,ba),0.,1.);d=min(d,length(pa-ba*t)-.105+.02*t);
+        pa=g-el;ba=hd-el;t=clamp(dot(pa,ba)/dot(ba,ba),0.,1.);d=min(d,length(pa-ba*t)-.085+.025*t);d=min(d,length(g-hd-vec2(0.,.05))-.10);
+        if(s==0&&h(vec2(i,row+15.))>.86){vec2 w=abs(g-hd-vec2(0.,.20))-vec2(.085,.15);float dp=max(w.x,w.y);d=min(d,dp);ph=max(ph,smoothstep(-.012,-.03,dp));}}}
+    float aw=1.2*sc/R.y;m=max(m,smoothstep(aw,-aw,d));rm=max(rm,smoothstep(-.085,-.0,d)*smoothstep(aw,-aw,d)*smoothstep(-.12,.10,g.y-hy));
   }
-  return m;
+  return vec3(m,ph,rm);
+}
+/* what the video walls show: four looks that change with the lasers, all driven by the sound */
+vec3 stV(vec2 v,float md,float sd){
+  float r=length(v),a=atan(v.y,v.x);vec3 c;
+  if(md<.5){float k=abs(mod(a+T*.2,1.0472)-.5236),w=fbm(r*vec2(cos(k),sin(k))*4.+T*.25);c=pal(w*1.6+r*.7-T*.08+sd)*(.25+1.3*smoothstep(.35,.7,w))*(.7+.7*B);c+=pal(sd+.5)*smoothstep(.06,.0,abs(fract(r*2.5-T*.5)-.5))*.8;}
+  else if(md<1.5){float bx=abs(v.x)*1.05,cl=floor(bx*15.)/15.,l=spec(.02+cl*.9),y=abs(v.y)*1.35;c=pal(cl*.8+y*.5+sd)*step(y,l*.95+.03)*step(.18,fract(bx*15.))*1.5+pal(.6+sd)*.05;}
+  else if(md<2.5){float z=.5/max(r,.06)+T*1.4,q=floor(a*2.546+4.);c=pal(z*.12+q*.06+sd)*(.15+1.3*smoothstep(.62,.72,fract(z*.8+q*.5)))*smoothstep(.05,.5,r)*(.7+.9*spec(fract(q*.125+.1)));}
+  else{float y=v.y+.12*sin(v.x*3.+T)+.07*sin(v.x*7.-T*1.7);c=vec3(0.);for(int i=0;i<5;i++){float f=float(i),l=spec(.05+f*.16);c+=pal(f*.17+sd)*(.012+.02*l)/(abs(y-(f-2.)*.17-l*.2*sin(v.x*5.+f+T*2.))+.012);}}
+  return c;
 }
 vec3 stageS(vec2 p){
-  float asp=R.x/R.y,pt=smoothstep(1.1,.6,asp),W=min(asp,1.9)*.5;
-  float haze=fbm(p*2.6+vec2(T*.05,-T*.03))*.75+fbm(p*6.+vec2(-T*.08,T*.02))*.25;
-  /* venue: dark room, haze lit from the stage, a truss with lamps along the top */
-  vec3 c=vec3(.01,.008,.015)+vec3(.05,.03,.05)*haze*smoothstep(.5,-.3,p.y);
-  float stY=-.12+.05*pt;
-  /* warm stage wash glowing in the haze: this is what the crowd is silhouetted against */
-  vec3 wash=mix(vec3(1.,.55,.28),pal(.1+HUE),.35);
-  c+=wash*(.05+.3*exp(-abs(p.y-stY-.04)*7.)*(.45+.75*haze))*(.75+.45*B)*smoothstep(-.5,stY,p.y);
-  /* the stage itself: a glowing deck and a row of warm blinders aimed at the crowd */
-  float deck=smoothstep(stY-.02,stY+.005,p.y)*smoothstep(stY+.09,stY+.03,p.y);
-  c+=wash*deck*(.35+.25*haze)*(.8+.5*B);
-  for(int i=0;i<9;i++){float x=(float(i)/8.-.5)*2.*W*.95;vec2 d=(p-vec2(x,stY+.03))*vec2(1.,1.6);float r2=dot(d,d);
-    c+=mix(vec3(1.,.8,.55),wash,.3)*(exp(-r2*2500.)*1.2+exp(-sqrt(r2)*16.)*.1)*(.45+.55*B+.4*BT);}
-  /* moving-head spotlights: wide soft cones from the truss, swaying slowly */
-  for(int i=0;i<5;i++){float fi=float(i),x=(fi/4.-.5)*2.*W*.8;vec2 o=vec2(x,.42);
-    float a=3.14159+sin(T*.25+fi*1.9)*.45+(fi-2.)*.12;vec2 d=vec2(sin(a),cos(a)),v=p-o;float t=dot(v,d);
-    if(t>0.){float dd=length(v-d*t),w=.012+t*.11;c+=pal(fi*.17+.3)*exp(-dd*dd/(w*w))*exp(-t*.9)*(.07+.1*M)*(.4+.9*haze);}}
-  float tr=step(.4,p.y)*step(p.y,.445);
-  c=mix(c,vec3(.012),tr*.8);
-  for(int i=0;i<7;i++){float x=(float(i)/6.-.5)*2.*W*.9;float d=length(p-vec2(x,.415));c+=pal(float(i)*.13+.5)*exp(-d*d*1800.)*(.4+M*.8)+pal(float(i)*.13+.5)*exp(-d*28.)*.05;}
+  float asp=R.x/R.y,pt=smoothstep(1.1,.6,asp),W=min(asp,1.9)*.5,stY=-.12+.05*pt,ks=mix(1.,.62,pt),md=mod(floor(BC/8.),4.),ph=fract(BC/8.);
+  p.x+=.010*sin(T*.21);p.y+=.006*sin(T*.17);
+  float haze=fbm(p*2.6+vec2(T*.05,-T*.03))*.75+fbm(p*6.+vec2(-T*.08,T*.02))*.25,px=1.5/R.y;
+  vec3 wash=mix(vec3(1.,.55,.28),pal(.1+HUE),.35),scol=pal(md*.23+.1);
+  vec3 c=vec3(.008,.007,.014)+vec3(.05,.03,.05)*haze*smoothstep(.5,-.3,p.y);
+  /* the set: a wide centre wall, two wings turned towards us, LED strips and a lattice roof */
+  float top=.335+.03*pt,flr=stY+.052;
+  vec2 v=vec2(p.x/ks,p.y-(flr+top)*.5);float hh=(top-flr)*.5;vec3 scr=vec3(0.);float on=0.,sd=0.;vec2 su=vec2(0.);
+  float ax=abs(v.x);
+  if(ax<.335){su=vec2(v.x,v.y)/hh;on=smoothstep(px,-px,max(ax-.325,abs(v.y)-hh+.012));}
+  else if(ax<.80){float u=(ax-.36)/.40,pr=mix(.80,1.16,clamp(u,0.,1.)),wv=(v.y+.012)/pr;su=vec2((u-.5)*1.15*sign(v.x),wv/hh*.95);on=smoothstep(px,-px,max(abs(u-.5)*.40-.20,(abs(wv)-hh*.80)));sd=.33;}
+  if(on>0.){
+    /* real LED walls are made of points and panels */
+    float dn=44.;vec2 sq=su*dn,cu=(floor(sq)+.5)/dn;scr=stV(cu,md,sd);float lod=smoothstep(.75,.25,dn/hh*px*.8);
+    scr*=mix(1.,1.45*smoothstep(.62,.25,length(fract(sq)-.5)),lod);vec2 pn=abs(fract(su*vec2(2.,2.)+.5)-.5);scr*=1.-.45*smoothstep(.018,.006,min(pn.x,pn.y));
+    scr*=.80+.35*BT;c=mix(c,scr*.70+.006,on);}
+  /* light of the wall spilling into the haze */
+  vec3 avg=scol*(.5+.5*B);c+=avg*exp(-max(max(ax-.62,abs(v.y)-.16),0.)*5.)*haze*.16;
+  /* roof truss: two chords with a zigzag, and hanging lamps */
+  float ty=.395+.035*pt;for(int k=0;k<2;k++){float fk=float(k),y=p.y-ty+fk*.055*(1.-.0*fk),s=mix(1.,.86,fk),xx=p.x*s;float ch=min(abs(y-.014),abs(y+.014))-.0022,zz=abs(abs(fract(xx*13.)-.5)*.056-.014-y)-.0016,tr=min(ch,max(zz,abs(y)-.014));float m=smoothstep(px,-px,tr)*step(abs(xx),W*.98);c=mix(c,vec3(.020,.020,.028)+avg*.13+wash*.05*BT,m);}
+  /* side towers */
+  {float x=abs(p.x)-W*.965,xx=abs(x)-.014,zz=abs(abs(fract(p.y*14.)-.5)*.056-.014-x)-.0018,tr=min(abs(xx)-.0022,max(zz,abs(x)-.014));c=mix(c,vec3(.02,.02,.028)+avg*.13,smoothstep(px,-px,tr)*step(stY,p.y)*step(p.y,ty+.02));}
+  /* deck: glossy floor that mirrors the wall, lit front edge */
+  if(p.y<flr&&p.y>stY-.03){float k=(flr-p.y)/.052;vec2 rv=vec2(p.x/ks*(1.-.10*k),.0),ru=vec2(rv.x/hh+(n(vec2(p.x*60.,p.y*220.))-.5)*.10,-1.+k*.55);vec3 rf=stV((floor(ru*22.)+.5)/22.,md,0.)*step(abs(rv.x),.72);
+    vec3 dk=vec3(.012,.011,.016)+rf*.32*(1.-.5*k)+wash*.07*(.8+.5*B);if(p.y<stY+.006)dk=vec3(.010)+wash*.02;c=mix(c,dk,step(abs(p.x),W*1.05));c+=scol*exp(-abs(p.y-stY-.004)*420.)*(.6+.7*B)*step(abs(p.x),W*1.05);}
+  /* the act: a DJ behind a lit desk */
+  {vec2 q=(p-vec2(0.,flr-.018))/(.115*mix(1.,.9,pt));float nod=.05*BT*(1.-BT)*4.,aw=px/.115;
+    float d=length((q-vec2(.02*sin(T),.98-nod))*vec2(1.08,.9))-.125;d=min(d,max(abs(q.x)-.05,abs(q.y-.80)-.1));d=min(d,length(max(abs(q-vec2(0.,.50))-vec2(.17,.17),0.))-.08);
+    vec2 a=vec2(abs(q.x)-.22,q.y-.66),b=vec2(.12,-.26);float t=clamp(dot(a,b)/dot(b,b),0.,1.);d=min(d,length(a-b*t)-.055);
+    d=min(d,abs(length((q-vec2(0.,1.0-nod))*vec2(1.,.92))-.155)-.022+step(q.y,.98-nod)*.2);
+    c=mix(c,vec3(.006)+avg*.05,smoothstep(aw,-aw,d));c+=scol*exp(-abs(d)*34.)*.22*step(0.,q.y);
+    vec2 dq=abs(q-vec2(0.,.20))-vec2(.62,.21);float dd=max(dq.x,dq.y),l=spec(.03+floor(abs(q.x)*13.)/9.);c=mix(c,vec3(.010)+pal(abs(q.x)*.6+.2)*step(.22,fract(abs(q.x)*13.))*step(q.y,.03+l*.36)*1.3,smoothstep(aw,-aw,dd));c+=scol*smoothstep(aw*1.5+.012,.0,abs(dd))*.55;}
+  c+=wash*(.03+.18*exp(-abs(p.y-stY-.04)*7.)*(.45+.75*haze))*(.75+.45*B)*smoothstep(-.5,stY,p.y);
+  /* blinders along the front edge */
+  for(int i=0;i<9;i++){float x=(float(i)/8.-.5)*2.*W*.95;vec2 d=(p-vec2(x,stY-.008))*vec2(1.,1.6);float r2=dot(d,d);c+=mix(vec3(1.,.8,.55),wash,.3)*(exp(-r2*4500.)*1.1+exp(-sqrt(r2)*18.)*.09)*(.40+.55*B+.4*BT);}
+  /* moving heads: bright lens, tight cone, slow programmed sweeps */
+  for(int i=0;i<8;i++){float fi=float(i),x=(fi/7.-.5)*2.*W*.88,sg=fi<3.5?1.:-1.,key=min(fi,7.-fi);vec2 o=vec2(x,ty-.075);
+    float a=3.14159+sg*(sin(T*.33+key*.7+md)*.50+.10*key-.1),lv=.25+.9*spec(.06+key*.2);vec2 d=vec2(sin(a),cos(a)),q=p-o;float t=dot(q,d);vec3 k=pal(key*.15+md*.21+.3);
+    if(t>0.){float dd=length(q-d*t),w=.006+t*.075;c+=(k*.85+.12)*(exp(-dd*dd/(w*w))*.9+exp(-dd/(w*2.2))*.18)*exp(-t*1.5)*lv*(.15+1.0*haze*haze)*.62;}
+    float l=length(q);c+=(k*.6+.5)*(exp(-l*l*9000.)*1.4+exp(-l*42.)*.16)*lv;c=mix(c,vec3(.01),smoothstep(px,-px,max(abs(q.x)-.009,abs(q.y-.014)-.008)));}
   /* lasers: four rigs; the look changes every 8 beats, and the fans sweep with the music */
-  float md=mod(floor(BC/8.),4.),ph=fract(BC/8.);
-  float sw=T*.35+M*.6;
-  vec3 lz=vec3(0.);
+  float sw=T*.35+M*.6;vec3 lz=vec3(0.);
   for(int e=0;e<4;e++){
     float fe=float(e),ex=(fe/3.-.5)*2.*W*.75;
-    bool top=(md>.5&&md<1.5)||(md>2.5&&mod(fe,2.)<.5);
-    vec2 o=top?vec2(ex*.8,.43):vec2(ex,stY+.01);
-    float base=top?3.14159:0.;
-    float spread=((top?1.5:1.25)+.2*sin(sw*.7+fe))*(1.+.08*BT);
+    bool tp=(md>.5&&md<1.5)||(md>2.5&&mod(fe,2.)<.5);
+    vec2 o=tp?vec2(ex*.8,ty-.02):vec2(ex,stY+.01);
+    float bs=tp?3.14159:0.,spread=((tp?1.5:1.25)+.2*sin(sw*.7+fe))*(1.+.08*BT);
     /* cues: every 2nd beat each fan snaps to a new angle (LZ.y eases in over ~0.2 s);
        left and right rigs mirror each other like a programmed show */
     float key=min(fe,3.-fe),sg=fe<1.5?1.:-1.,amp=md>1.5&&md<2.5?.75:.4;
     float a0=h(vec2(LZ.x-1.,key+md*4.))*2.-1.,a1=h(vec2(LZ.x,key+md*4.))*2.-1.;
-    float cue=mix(a0,a1,LZ.y)*amp*sg+.1*sin(sw+fe*1.7);
-    float center=base+cue*(top?-1.:1.)-ex*(top?-.6:.5);
-    vec3 col=lzCol(fe*.11+floor(BC/8.)*.23+.05);
+    float cue=mix(a0,a1,LZ.y)*amp*sg+.1*sin(sw+fe*1.7),center=bs+cue*(tp?-1.:1.)-ex*(tp?-.6:.5);
     float acc=0.;
-    for(int i=0;i<19;i++){float fi=float(i)/18.-.5;acc+=beam(p,o,center+fi*spread+.012*sin(fi*40.+fe),.0019+.001*pt);}
-    lz+=col*acc*(.2+1.25*haze*haze);
+    for(int i=0;i<15;i++){float fi=float(i)/14.-.5;acc+=beam(p,o,center+fi*spread+.012*sin(fi*40.+fe),.0017+.001*pt);}
+    lz+=lzCol(fe*.11+floor(BC/8.)*.23+.05)*acc*(.2+1.25*haze*haze);
   }
-  float lzOn=.7+.45*B+.25*BT;
-  c+=lz*lzOn*smoothstep(0.,.08,ph)*.85+lz*.15;
+  c+=lz*(.7+.45*B+.25*BT)*smoothstep(0.,.08,ph)*.72+lz*.12;
   /* pyro jets on the big beats, lighting up the haze and the crowd */
   float py=PY.x;
   for(int i=0;i<6;i++){float x=(float(i)/5.-.5)*2.*W*.85;if(abs(float(i)-2.5)<1.&&PY.z<.5)continue;c+=pyro(p,x,stY,py,PY.y+float(i),mix(1.,.45,pt));}
-  vec3 glowPy=vec3(1.,.45,.12)*py*.35*exp(-abs(p.y-stY-.1)*3.);
-  c+=glowPy*(.4+.6*haze);
-  /* crowd: three rows of silhouettes, hands up, rim-lit by the show */
-  float cb=-.5;
-  vec3 rim=lz*.1+wash*.05+vec3(1.,.5,.2)*py*.3;
-  /* five rows, back to front: the back rows sit in lit haze (lighter), the front rows are near-black */
-  vec3 air=wash*(.03+.06*haze);
-  for(int k=0;k<5;k++){float fk=float(k)/4.;
-    float base=k==4?cb-.03:stY-.04-.23*fk*fk-.05*fk,sc=48.-34.*sqrt(fk);
-    float m=crowd(p,float(k)+1.,base,sc,.28+.2*fk);
-    vec3 sh=mix(vec3(.035,.026,.028)+air*1.3+c*.15,vec3(.004),pow(fk,.6))+rim*mix(.5,.1,fk);
-    c=mix(c,sh,m);}
+  c+=vec3(1.,.45,.12)*py*.35*exp(-abs(p.y-stY-.1)*3.)*(.4+.6*haze);
+  /* the crowd: six rows, back rows small in lit haze, front rows big and nearly black, edges lit by the show */
+  vec3 rim=lz*.10+avg*.10+wash*.05+vec3(1.,.5,.2)*py*.35,air=(wash*.5+avg*.6)*(.03+.07*haze);
+  for(int k=0;k<6;k++){float fk=float(k)/5.,base=k==5?-.515:stY-.055-.24*fk*fk-.05*fk,sc=46.-35.*sqrt(fk);
+    if(p.y>base+2.6/sc)continue;
+    vec3 m=crowdJ(p,float(k)+1.,base,sc,.30+.22*fk);
+    vec3 sh=mix(vec3(.022,.018,.024)+air*1.1+c*.12,vec3(.004),pow(fk,.6))+rim*mix(.35,.05,fk)+(rim*2.2+air*2.)*m.z*.75;
+    sh=mix(sh,stV((p-vec2(0.,.1))*7.,md,0.)*.30+vec3(.10,.12,.17),m.y);c=mix(c,sh,m.x);}
   return c;
 }
 /* ---- Logo: the Austin Litz chrome logo in a dark studio ---- */
