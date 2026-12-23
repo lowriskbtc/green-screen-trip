@@ -224,20 +224,26 @@ vec3 tun(vec2 p){
   vec3 fog=pal(z0*.045+.62)*(.42+.45*B);c=mix(fog,c,exp(-t*t*.014));
   return c*(1.-.25*dot(p,p));
 }
+/* == spi == */
 vec3 spi(vec2 p){
   p*=1.-B*.1;
-  float r=length(p),a=atan(p.y,p.x),lr=log(r+.002);
-  float s1=sin(5.*a+lr*8.*(1.+M*.5)-T*3.),s2=sin(-3.*a+lr*12.+T*2.);
-  float f=fbm(vec2(cos(a),sin(a))*2.+vec2(lr*2.-T*.5,T*.1));
-  float sv=smoothstep(-.3,.6,s1*s2+f*.5);
-  vec3 c=pal(lr*.4+s1*.15+f+T*.05)*(.35+.75*sv);
-  c=lit(c,sv*.6+f*.4,.04*r+.004);
-  float ph=(5.*a+lr*8.*(1.+M*.5)-T*3.)/6.28318;
-  c+=pal(lr*.4+.5)*band(ph*2.,.02)*(.35+H*.5+BT*.4)*smoothstep(.03,.15,r);
-  float x=abs(fract(a/6.28318+.25)*2.-1.),pr=.1+B*.05+spec(x)*.22;
-  float petal=smoothstep(pr+FW(r)*1.5,pr-FW(r)*1.5,r);
-  c=mix(c,pal(x*.6+T*.1+.4)*(1.2-r*2.),petal*.85);
-  return c+smoothstep(.06,0.,r)*(.5+BT)*pal(T*.2+.5);
+  float r=length(p)+1e-4,a=atan(p.y,p.x),lr=log(r+.002),kz=8.*(1.+M*.35);
+  float q1=5.*a+lr*kz-T*3.,s1=sin(q1),s2=sin(-3.*a+lr*12.+T*2.);
+  vec2 cs=vec2(cos(a),sin(a));
+  float f=fbm(cs*2.+vec2(lr*2.-T*.5,T*.1)),sv=smoothstep(-.3,.6,s1*s2+f*.5);
+  /* fine scales riding on the big weave, so there is something to see at every depth */
+  float s3=sin(13.*a+lr*21.-T*4.)*sin(-8.*a+lr*21.+T*3.),fine=smoothstep(-.15,.5,s3)*smoothstep(.02,.10,r);
+  vec3 c=pal(lr*.4+s1*.15+f+T*.05)*(.22+.75*sv)*(.72+.42*fine);
+  c+=pal(lr*.4+.33+f*.5)*fine*(1.-sv)*.30*(.4+M);
+  c=lit(c,sv*.6+f*.4+fine*.10,.04*r+.004);
+  /* ribbons of light along the arms. Their width is worked out, not measured, so no line shows where the angle wraps round */
+  float ph=q1/6.28318*2.,gw=length(vec2(5.,kz))/(3.14159*r*R.y)*1.2,d=.5-abs(fract(ph)-.5),ln=smoothstep(.03+gw,.03,d)+.45*exp(-d/(.07+gw*2.));
+  float lv=spec(clamp(.95+lr*.24,0.,1.)),run=pow(.5+.5*sin(lr*9.-a+T*3.5),10.);
+  c+=pal(lr*.4+.5)*ln*(.25+1.3*lv+.9*run*(.4+H)+BT*.3)*smoothstep(.03,.22,r);
+  /* the middle: deep and dark, with a small hot heart */
+  c*=smoothstep(.0,.16,r)*.85+.15;
+  c+=pal(T*.05+.5)*(.0011*(1.+.9*B+.5*BT)/(r*r+.0022)+.006*(1.+.6*B)/(r+.05));
+  return c*(1.-.22*r*r);
 }
 vec3 melt(vec2 p){
   p*=1.6;
