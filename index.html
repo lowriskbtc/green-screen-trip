@@ -584,47 +584,76 @@ vec3 gal(vec2 p){
 }
 vec3 hsv(float h){return clamp(abs(mod(h*6.+vec3(0.,4.,2.),6.)-3.)-1.,0.,1.);}
 float rcx(float z){return sin(z*.33)*.9+sin(z*.12+1.)*1.3;}
-vec3 road(vec2 p){
-  p*=rot(sin(T*.13)*.07*(.5+M));
-  float asp=R.x/R.y,pt=smoothstep(1.1,.6,asp);
-  float rs=mix(1.,max(asp/1.7778*1.25,.3),pt);
-  float hz=.1+.12*pt+.02*sin(T*.21);
-  vec3 c=vec3(.004,.003,.014);
-  c+=stars(p+vec2(T*.008,0.),26.,.85,2.)+stars(p,55.,.9,7.)*.5;
-  c+=pal(p.x*.35+.6)*fbm(p*2.2+vec2(T*.02,0.))*.22*smoothstep(-.05,.5,p.y);
-  vec2 vp=vec2(0.,hz),dv=p-vp;
-  float va=atan(dv.y,dv.x),sid=floor(va*70.);
-  float streak=step(.9,h(vec2(sid,floor(T*2.))))*smoothstep(.05,.6,length(dv));
-  c+=pal(sid*.13)*streak*(BT*.9+B*.15)*.6;
-  float plr=mix(.12,.075,pt);
-  c=planet(c,p,vec2(min(.52,.5*asp-plr*1.9),mix(.3,.37,pt)),plr,3.,.25+BT*.5+B*.2,vec2(-1.,1.2));
-  float yy=hz-p.y;
-  if(yy>0.){
-    float z=.32/yy,sp=T*2.4;
-    float zt=z+sp;
-    float x=p.x/rs*z,cx=rcx(zt)-rcx(sp);
-    float u=(x-cx)/.85;
-    float fw=FW(u)+1e-4;
-    float m=smoothstep(1.+fw,1.-fw,abs(u));
-    float fade=exp(-z*.055);
-    float band=floor(clamp(u*.5+.5,0.,.999)*7.);
-    vec3 rc=mix(hsv(band/7.+HUE*.3),pal(band/7.+.1),.22);
-    float seam=smoothstep(.0,.12,fract((u*.5+.5)*7.))*smoothstep(1.,.88,fract((u*.5+.5)*7.));
-    rc*=.55+.45*seam;
-    float dz=fract(zt*1.4-T*.3);
-    float zfw=FW(zt*1.4);
-    float pulse=mix(smoothstep(0.,.06,dz)*smoothstep(.5,.15,dz),.3,smoothstep(.2,.8,zfw));
-    rc*=.6+.9*pulse*(.45+B*.8)+BT*.5;
-    float sp2=step(.965,h(floor(vec2(u*18.,zt*9.))))*(.4+H*1.6)*smoothstep(.5,.1,zfw);
-    rc+=vec3(1.)*sp2;
-    float rail=exp(-abs(abs(u)-1.)*14.)*(.7+B*.8+BT*.6);
-    vec3 railc=mix(vec3(1.),pal(zt*.05+.3),.4);
-    c=mix(c,rc,m*fade);
-    c+=railc*rail*fade*.9;
-    c+=rc*exp(-max(abs(u)-1.,0.)*2.5)*(1.-m)*.12*fade;
+/* == road == */
+/* Rainbow Highway: a road of glass through a neon city. The city is drawn once per pixel: above the horizon directly,
+   on the ground through the mirror, with the true mirrored height, so reflections line up with the buildings. */
+vec3 rwC(vec2 s,float hz,float ch,float sp,float rs,float pt,float soft){
+  vec2 v=vec2(s.x,s.y-hz);
+  vec3 c=mix(vec3(.050,.016,.085)+pal(.62)*.10,vec3(.004,.004,.016),smoothstep(0.,.42,v.y));
+  c+=(stars(s+vec2(T*.008,0.),26.,.85,2.)+stars(s,55.,.9,7.)*.5)*smoothstep(.02,.22,v.y);
+  float nb=fbm(s*2.2+vec2(T*.02,fb3(s*3.)*.8));c+=pal(s.x*.35+.6)*nb*nb*.42*smoothstep(-.05,.4,v.y);
+  /* aurora ribbons that breathe with the mids */
+  float ax=s.x*2.2+sin(s.y*5.+T*.3)*.25,au=pow(1.-abs(fb3(vec2(ax,T*.09))*2.-1.),7.)*smoothstep(.04,.18,v.y)*smoothstep(.52,.2,v.y);c+=pal(.3+v.y*1.3)*au*(.18+.55*M);
+  float asp=R.x/R.y,plr=mix(.125,.080,pt);
+  c=planet(c,s,vec2(min(.52,.5*asp-plr*1.9),mix(.31,.37,pt)),plr,3.,.35+BT*.4+B*.2,vec2(-1.,1.2));
+  /* mountains far away, each ridge edged in light */
+  float yaw=rcx(sp+7.)-rcx(sp);
+  for(int i=0;i<2;i++){float fi=float(i),mx=(s.x-yaw*.05*(1.+fi))*(3.1-fi*1.1)+fi*7.;float rg=(1.-abs(n(vec2(mx,2.))*2.-1.))*.7+(1.-abs(n(vec2(mx*2.3,5.))*2.-1.))*.3+n(vec2(mx*7.,8.))*.10,mh=(.045+.115*rg*rg)*(1.-.42*fi);
+    float d=mh-v.y;if(d>0.){c=mix(vec3(.018,.010,.038)*(1.-.3*fi),pal(.55+fi*.2)*.16,exp(-v.y*26.));}c+=pal(.50+fi*.25+s.x*.3)*exp(-abs(d)*(170.-90.*soft))*(.25+.35*B);}
+  /* towers, far to near */
+  const float SP3=1.5;float f0=fract(sp/SP3),i0=floor(sp/SP3);
+  for(int k=11;k>=0;k--){float fk=float(k),z=(fk+1.-f0)*SP3+.25,id=mod(i0+fk,512.),fog=exp(-z*.085);float cx=rcx(z+sp)-rcx(sp),X=v.x/rs*z-cx,Y=v.y*z+ch;
+    float sg=X<0.?-1.:1.,r=h(vec2(id,sg+3.)),wd=.55+.45*h(vec2(id,sg+5.)),xc=1.75+wd+1.1*h(vec2(id,sg+7.)),tall=.55+2.3*r*r+.8*h(vec2(id,sg+13.));
+    vec2 q=vec2(abs(X)-xc,Y);float ap=smoothstep(0.,.03,z-.45),st=step(.5,h(vec2(id,sg+17.)));
+    float w2=wd*(1.-.32*st*step(tall*.62,Y));float dx=abs(q.x)-w2,aw=1.5*z/R.y*(1.+3.*soft);
+    if(dx<.25&&Y<tall+.35&&Y>-.02){
+      vec3 nc=pal(id*.137+sg*.21+.1);nc=nc*nc*1.35+.02;float lv=spec(.05+.85*h(vec2(id,sg+19.)));
+      float body=smoothstep(aw,-aw,max(dx,Y-tall));
+      vec3 b=vec3(.007,.006,.016)+nc*.020*(1.-Y/tall);
+      /* lit windows; whole floors chase with the music */
+      vec2 wg=vec2(q.x*9.,Y*11.),wi=floor(wg),wf=fract(wg);float on=step(.52,h(wi+id*3.1+sg)),pn=smoothstep(.12,.22,wf.x)*smoothstep(.88,.78,wf.x)*smoothstep(.18,.30,wf.y)*smoothstep(.86,.74,wf.y),far=smoothstep(.10,.5,aw*11.);
+      float chs=smoothstep(.75,1.,sin(wi.y*.55-T*4.+id*2.)*.5+.5);
+      b+=mix(vec3(1.,.72,.42),nc,.45)*mix(on*pn,.22,far)*(.16+.55*lv+.45*chs*M);
+      /* neon edges and crown */
+      float ed=min(abs(dx),abs(Y-tall)+step(0.,dx)*9.);b+=nc*(smoothstep(.022+aw,.004,ed)*(.9+1.5*lv+.5*BT)+exp(-ed*16.)*.16*(.6+lv));
+      c=mix(c,mix(pal(.62)*.07+vec3(.02,.008,.04),b,fog),body*ap);
+      c+=nc*exp(-max(max(dx,Y-tall),0.)*11.)*(1.-body)*.13*(.5+lv)*fog*ap;
+    }
+    /* arches of light over the road, one every four blocks */
+    if(mod(id,4.)<.5){float rr=length(vec2(X,Y*1.05)),da=abs(rr-1.42);if(Y>0.)c+=pal(id*.09+.2+atan(Y,X)*.12)*(smoothstep(.030+aw,.006,da)*1.25+exp(-da*13.)*.16)*(.45+.9*B+.5*BT)*fog*ap;}
   }
-  c+=pal(.55+T*.02)*exp(-abs(p.y-hz)*35.)*(.25+B*.35+BT*.3);
-  return c*(1.-.3*dot(p,p));
+  return c;
+}
+vec3 road(vec2 p){
+  p*=rot(sin(T*.13)*.06*(.5+M));
+  float asp=R.x/R.y,pt=smoothstep(1.1,.6,asp),rs=mix(1.,max(asp/1.7778*1.25,.3),pt),hz=.06+.10*pt+.015*sin(T*.21),sp=T*2.4,CH=.34;
+  float yy=hz-p.y,z=CH/max(yy,.002),zt=z+sp,x=p.x/rs*z,u=(x-(rcx(zt)-rcx(sp)))/.95;
+  vec2 s=p;float ch=CH,g=step(0.,yy),onR=0.,rip=0.;
+  if(g>.5){
+    /* asphalt under glass: nearly still on the road, rougher outside */
+    float fz=1./(1.+z*.35);onR=smoothstep(1.02,.99,abs(u));rip=(n(vec2(x*7.,zt*3.))-.5)*(1.-.75*onR);
+    s=vec2(p.x+rip*.035*fz,2.*hz-p.y+rip*.05*fz);ch=-CH;}
+  vec3 c=rwC(s,hz,ch,sp,rs,pt,g);
+  if(g>.5){
+    float fr=mix(.30,.85,exp(-yy*7.)),fade=exp(-z*.06),fw=1.5*z/(R.y*rs*.95),zf=z*z/(CH*R.y)*1.5;
+    c*=fr*mix(vec3(.55,.55,.75),vec3(1.),onR);
+    /* a dim light grid on the ground beside the road */
+    vec2 gq=vec2(x*1.4,zt*.9),gd=abs(fract(gq)-.5);float gl=max(smoothstep(.5-.018-fw*1.6,.5,gd.x),smoothstep(.5-.018-zf*.9,.5,gd.y));c+=pal(.55+zt*.02)*gl*(1.-onR)*fade*(.10+.28*M)*exp(-zf*5.);
+    /* seven rainbow lanes glowing up through the glass */
+    float bf=clamp(u*.5+.5,0.,.9999)*7.,bi=floor(bf),ff=fract(bf),lw=fw*3.5;vec3 rc=mix(hsv(bi/7.+HUE*.3),pal(bi/7.+.1),.18);
+    float edg=min(ff,1.-ff),lane=smoothstep(0.,.08+lw,edg),ln=spec(.03+bi*.13);
+    float w=fract(zt*.35-T*.2+h(vec2(bi,3.))),pul=smoothstep(0.,.05,w)*exp(-w*4.5);
+    float fl=.5+.5*fbm(vec2(u*5.,zt*1.6));
+    vec3 lc=rc*lane*(.16+.30*fl+.85*ln*(.35+pul*1.3)+.30*pul+BT*.22);lc+=rc*exp(-edg*(16.))*.25;
+    lc+=vec3(1.)*step(.972,h(floor(vec2(u*20.,mod(zt,400.)*9.))))*(.25+H*1.4)*smoothstep(.12,.02,zf);
+    c+=lc*onR*fade;
+    /* chrome rails with a running light */
+    float ra=abs(abs(u)-1.),rl=smoothstep(.030+fw,.008,ra)+exp(-ra*12.)*.22,run=pow(.5+.5*sin(zt*1.1-T*6.),14.);
+    c+=mix(vec3(1.),pal(zt*.05+.3),.55)*rl*fade*(.55+.7*B+1.2*run+.4*BT);
+    c=mix(c,pal(.62)*.12+vec3(.03,.012,.05),1.-exp(-z*z*.0016));
+  }
+  c+=pal(.55+T*.02)*(exp(-abs(p.y-hz)*60.)*.20+exp(-abs(p.y-hz)*13.)*.07)*(.6+B+.6*BT);
+  return c*(1.-.25*dot(p,p));
 }
 vec3 fire(float x){x=max(x,0.);return vec3(1.25*x,.95*x*x,.55*x*x*x*x)*1.15;}
 vec3 lavaC(vec2 q,float hot){
