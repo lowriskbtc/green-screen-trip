@@ -1203,26 +1203,76 @@ vec3 logoS(vec2 p){
   return c;
 }
 uniform sampler2D FR;
-vec3 fireC(float t){return vec3(1.,.2,.03)*smoothstep(.02,.4,t)*1.2+vec3(.15,.38,.04)*smoothstep(.35,.75,t)+vec3(0.,.3,.18)*smoothstep(.62,.92,t)+vec3(0.,.12,.45)*smoothstep(.85,1.,t);}
+/* Fire: a real-looking blaze. Three curtains of flame, each a hot gas body torn by rising turbulence and coloured like glowing soot,
+   over a bed of split logs and coals, with smoke, sparks on curling paths and shimmering air. */
+vec3 fhot(float t){t=clamp(t,0.,1.6);return vec3(1.,.16,.015)*smoothstep(.0,.50,t)*1.15+vec3(.25,.40,.04)*smoothstep(.32,.95,t)+vec3(.15,.42,.30)*smoothstep(.85,1.5,t);}
+float flm(vec2 p,float sd,float hg,float sp){
+  /* turbulence rises, speeds up with height and stretches into tongues */
+  float y=p.y,ty=T*sp;vec2 q=vec2(p.x*2.6+sd,y*1.25-ty);
+  vec2 w=vec2(fb3(q*1.3+vec2(0.,-ty*.2)),fb3(q*1.3+vec2(5.2,-ty*.3+1.3)))-.5;
+  q+=w*vec2(1.1,.75)*(.35+y*1.4);
+  float a=fbm(q*vec2(1.5,.95)),b=1.-abs(fbm(q*vec2(3.3,1.6)+7.)*2.-1.);
+  float v=a*.72+b*.40;
+  float body=1.-y/max(hg,.02);
+  return body*1.05+(v-.62)*(1.35+1.3*smoothstep(0.,.7,y))-.10;
+}
 vec3 fireS(vec2 p){
-  vec2 uv=gl_FragCoord.xy/R;float asp=R.x/R.y;
-  float below=texture2D(FR,uv-vec2(0.,.06)).r;
-  vec2 hz=vec2(n(vec2(p.x*22.,p.y*14.-T*3.2)),n(vec2(p.x*22.+7.,p.y*14.-T*3.2)))-.5;
-  vec4 f=texture2D(FR,uv+hz*.008*smoothstep(.05,.5,below));
-  float t=f.r,s=f.g;
-  vec3 c=fireC(t);
-  c=c*(1.-.45*s)+vec3(.1,.075,.065)*s*(.4+.6*smoothstep(.0,.3,below));
-  c+=vec3(.3,.07,.01)*exp(-(p.y+.5)*5.)*(.22+B*.35);
-  /* embers: drift up, wobble and twinkle; more of them with the highs */
-  float em=0.;
-  for(int i=0;i<3;i++){float fi=float(i),sc=7.+fi*5.;
-    vec2 g=p*sc;g.y-=T*(.9+fi*.35)*1.6;g.x+=sin(g.y*.6+fi*2.1+T*.7)*.35;
-    vec2 id=floor(g),q=fract(g)-.5-vec2(h(id+1.3)-.5,h(id+2.7)-.5)*.6;
-    float r=h(id+fi*7.1);
-    em+=step(.9-H*.18-BT*.06,r)*smoothstep(.09,.0,length(q))*(.55+.45*sin(T*11.+r*60.))*smoothstep(.25,-.4,p.y);
+  float asp=R.x/R.y,pt=smoothstep(1.1,.6,asp),W=min(asp,1.9)*.5,g0=-.335-.03*pt;
+  vec2 p0=p;
+  /* heat shimmer */
+  float ab=smoothstep(-.35,.1,p.y);p.x+=(n(vec2(p.x*9.,p.y*7.-T*3.4))-.5)*.016*ab*(1.-smoothstep(.2,.55,p.y));
+  float X=p.x/W,fan=1.-smoothstep(.15,1.18,abs(X));
+  vec3 c=vec3(.012,.006,.006)+vec3(.20,.045,.010)*exp(-length((p-vec2(0.,g0+.12))*vec2(.9,1.))*2.6)*(.7+.8*B);
+  /* smoke, lit from below */
+  float sy=p.y-g0;vec2 sq=vec2(p.x*1.9+sin(sy*2.-T*.3)*.2,sy*1.3-T*.42);float sm=fbm(sq+vec2(fb3(sq*1.7+T*.08),0.));
+  sm=smoothstep(.42,.85,sm)*smoothstep(.15,.75,sy)*(1.-smoothstep(.35,1.1,abs(X)));
+  c=mix(c,vec3(.085,.055,.048)+vec3(.55,.17,.04)*exp(-sy*3.2)*(.8+.8*B),sm*.75);
+  /* back to front: the back curtain is redder and slower, the front one hot and fast */
+  for(int k=0;k<3;k++){
+    float fk=float(k),bx=spec(.03+.80*clamp(abs(X+(fk-1.)*.12),0.,1.)),nx=n(vec2(p.x*2.7+fk*9.,T*.55+fk*3.));
+    float hg=(.24+.42*nx+.40*bx*fan+.20*B+.10*BT)*(.30+.70*fan)*(1.12-.17*fk)*mix(1.,1.15,pt);
+    vec2 q=vec2(p.x*(1.+.12*fk),p.y-g0+.055*fk);
+    float f=flm(q,fk*13.7,hg,1.25+.35*fk+.45*M);
+    float d=smoothstep(.02,.34,f)*smoothstep(-.06,.02,q.y),in1=fb3(vec2(p.x*7.+fk*5.,p.y*2.6-T*(1.9+.4*fk))+vec2(f*1.2,0.)),t=min(f,1.05)*(.42+.80*in1)+.07*fk+.09*B;
+    /* a little blue where the gas is fresh, right at the wood */
+    vec3 e=fhot(t)*(.72+.30*fk)+vec3(.02,.07,.30)*smoothstep(.10,.0,q.y)*smoothstep(.1,.5,f)*.8;
+    c=mix(c,e,d*(.74+.10*fk));c+=e*d*.12;
   }
-  c+=vec3(1.,.5,.12)*em*1.6;
-  return c;
+  /* logs and coals */
+  float glow=.45+.55*n(vec2(p.x*6.,T*.9))+.5*B;
+  for(int i=0;i<5;i++){
+    float fi=float(i),an=(h(vec2(fi,4.))-.5)*.75+(mod(fi,2.)-.5)*.22;vec2 o=vec2((fi-2.)*.36*W+.03*sin(fi*7.),g0-.035-.026*mod(fi,2.)-.012*fi);
+    vec2 q=(p0-o)*rot(an);float L=(.30+.08*h(vec2(fi,8.)))*mix(W/.88,1.,.4),rr=.044+.012*h(vec2(fi,2.));q.x/=1.;
+    float ba=n(vec2(q.x*26.+fi*9.,q.y*70.)),d=length(vec2(max(abs(q.x)-L,0.),q.y))-rr-.006*(ba-.5);
+    if(d<.004){
+      float v=clamp(q.y/rr,-1.,1.),zz=sqrt(max(1.-v*v,0.));
+      /* charred bark split into blocks, with fire showing through the cracks */
+      vec2 cq=vec2(q.x*13.+fi*3.+.8*n(q*40.),asin(v)*2.2+.6*n(q*31.+9.)),ci=floor(cq),cf=fract(cq);float d1=9.,d2=9.;
+      for(int b=-1;b<=1;b++)for(int a=-1;a<=1;a++){vec2 oo=vec2(float(a),float(b)),rv=oo+.15+.7*vec2(h(ci+oo+fi),h(ci+oo+31.))-cf;float dd=dot(rv,rv);if(dd<d1){d2=d1;d1=dd;}else if(dd<d2)d2=dd;}
+      float cr=sqrt(d2)-sqrt(d1),ht=glow*(.5+.8*n(vec2(q.x*7.+fi*5.,T*.5)))*(.55+.45*v);
+      vec3 l=vec3(.022,.015,.012)*(.5+ba)+vec3(1.,.38,.10)*max(v,0.)*.16*(.6+B)*smoothstep(.0,.3,cr);
+      l+=fhot(1.15*ht)*smoothstep(.13,.01,cr)*1.1*smoothstep(.35,.75,ht)+fhot(.45*ht)*.12;l+=vec3(.20,.17,.16)*smoothstep(.55,.95,ba)*zz*.18;
+      c=mix(c,l*(.55+.45*zz),smoothstep(.004,-.002,d));
+    }
+  }
+  /* the coal bed in front */
+  float by=g0-.055+.018*n(vec2(p0.x*9.,2.));
+  if(p0.y<by){
+    float dy=by-p0.y,sc=1./(.16+dy*.9);vec2 cq=vec2(p0.x*sc*2.6,sc*5.),ci=floor(cq),cf=fract(cq);float d1=9.,d2=9.;vec2 id=ci;
+    for(int b=-1;b<=1;b++)for(int a=-1;a<=1;a++){vec2 oo=vec2(float(a),float(b)),rv=oo+.1+.8*vec2(h(ci+oo),h(ci+oo+17.))-cf;float dd=dot(rv,rv);if(dd<d1){d2=d1;d1=dd;id=ci+oo;}else if(dd<d2)d2=dd;}
+    float cr=sqrt(d2)-sqrt(d1),br=pow(n(vec2(h(id)*40.,T*(.35+.5*h(id+3.)))),1.4),near=exp(-dy*7.5)*exp(-X*X*1.5);
+    float ht=near*(.06+1.75*br*br+.40*B*(.4+br)+.18*BT);
+    vec3 l=vec3(.020,.015,.014)*(.5+h(id+9.))*(.4+smoothstep(.0,.3,cr))+vec3(.9,.28,.06)*near*.10+fhot(ht)*(.30+.55*smoothstep(.30,.0,cr))+vec3(.16,.14,.13)*smoothstep(.55,.9,h(id+21.))*smoothstep(.05,.4,cr)*(.3+near);
+    c=mix(c,l,smoothstep(.0,.006,dy));
+  }
+  /* sparks: short streaks that whirl upward and burn out, more with the highs and on the kick */
+  for(int i=0;i<4;i++){float fi=float(i),sc=5.+fi*2.6,up=T*(1.5+fi*.42);
+    vec2 g=vec2(p0.x+sin(p0.y*4.5-T*1.7+fi*2.)*.045*(p0.y-g0)*2.,p0.y)*sc;g.y-=up;vec2 id=floor(g);float r=h(id+fi*7.1),r2=h(id+3.3);
+    vec2 q=fract(g)-.5-vec2(r2-.5,h(id+2.7)-.5)*.6;q=q*rot(sin(T*2.+r*30.)*.6);q.y*=.34;
+    float life=smoothstep(.62,-.25,p0.y-g0-.25*r2)*smoothstep(g0-.02,g0+.05,p0.y)*(1.-smoothstep(.55,1.05,abs(X)));
+    c+=fhot(1.15-.5*(p0.y-g0))*step(.80-.18*H-.08*BT,r)*(smoothstep(.050,.012,length(q))*1.7+.0016/(dot(q,q)+.004))*life*(.6+.4*sin(T*13.+r*60.));
+  }
+  return c*(1.+.10*B);
 }
 float oA(vec2 u){return texture2D(OS,u).a;}
 /* == oilS == */
@@ -4098,6 +4148,7 @@ const bandHz=(lo,hi)=>{const bw=binHz(),a=Math.max(1,Math.round(lo/bw)),b=Math.m
 const specBin=i=>Math.min(fbuf.length-1,Math.floor(46.875*400**(i/255)/binHz()));
 /* attack/release per 1/60 s, scaled by the frame time so slower frame rates don't hold the level up */
 let envDt=1/60;const env=(e,v)=>v>e?e+(v-e)*(1-Math.pow(.4,envDt*60)):e+(v-e)*(1-Math.pow(.88,envDt*60));
+const FLUID_FIRE=false;   /* the old fluid simulation behind Fire; the scene now draws its own flames */
 const frame=now=>{
   /* the browser can stamp a frame earlier than the one before it (slow loading does this): never let time run backwards,
      or the envelopes below explode and the scene clock jumps to a huge number for good */
@@ -4236,7 +4287,7 @@ const frame=now=>{
       vals.FS=[0,0,Math.sqrt(Math.min(ar,1.78)/1.78),vals.FS[3]];vals.R=[dw,dh];gl.viewport(0,0,dw,dh);use(5,OG[6-op].f);bind(0,OG[5+op].t);bind(1,OG[0].t);gl.drawArrays(gl.TRIANGLES,0,3);op^=1;
       vals.R=[cv.width,cv.height];gl.viewport(0,0,cv.width,cv.height);
     }
-    if(need(17)){
+    if(FLUID_FIRE&&need(17)){
       const ar=cv.width/cv.height,gh=TOUCH?150:200,gw=Math.max(16,Math.round(gh*ar)),dh=TOUCH?360:480,dw=Math.round(dh*ar);
       gridSize(FGS,gw,gh,dw,dh);const O=FGS.o,ts=now/1000;
       const tick=live?beats!==fireB:now-fireT>900;
