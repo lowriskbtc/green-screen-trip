@@ -437,11 +437,16 @@ vec3 cor(vec2 p){
   vec3 nr=normalize(e.xyy*cmap(pos+e.xyy)+e.yyx*cmap(pos+e.yyx)+e.yxy*cmap(pos+e.yxy)+e.xxx*cmap(pos+e.xxx));
   float rim=pow(1.-abs(dot(nr,rd)),3.);
   float dif=.2+.8*max(dot(nr,normalize(vec3(-.3,.7,-1.))),0.);
-  vec3 base=pal(o.w*1.6+o.x*.5+pos.z*.03+T*.02)*dif*ao;
-  vec3 irid=pal(o.y*2.+rim+.45)*rim*(1.3+H*1.5+BT*1.5);
+  /* a warm key light from the upper left, a cool one from behind, and dark crevices between the pearls */
+  vec3 K=normalize(vec3(-.55,.75,-.55));float key=max(dot(nr,K),0.),bk=max(dot(nr,normalize(vec3(.6,-.2,.7))),0.),sh=1.;
+  for(int i=1;i<6;i++){float hs=float(i)*.035;sh=min(sh,.25+cmap(pos+nr*.004+K*hs)/hs*1.6);}
+  float cv=ao*ao*(.35+.65*smoothstep(.0,.35,o.w));dif=.30+2.1*key*clamp(sh,0.,1.);
+  vec3 al=pal(o.w*1.6+o.x*.5+pos.z*.03+T*.02);al=max(mix(vec3(dot(al,vec3(.3,.5,.2))),al,1.45),0.);
+  vec3 base=al*(dif*cv+.9*bk*cv*(.3+pal(.62)))+pal(o.y*1.3+.2)*.10*ao;
+  vec3 irid=pal(o.y*2.+rim+.45)*rim*(.75+H*1.5+BT*1.2)*ao;
   base+=vec3(1.,.95,.9)*pow(max(dot(reflect(rd,nr),normalize(vec3(-.3,.7,-1.))),0.),40.)*.8*ao;
-  float fo=exp(-t*.3);
-  vec3 core=pal(.15+T*.04)*(.3+B*.6+BT*.4);
+  float fo=exp(-t*t*.055);
+  vec3 core=pal(.15+T*.04)*(.17+B*.40+BT*.2);
   vec3 c=mix(core,base+irid,fo);
   c+=g*.003*pal(t*.1+.6)*(.5+B);
   return c+core*.02/(length(p)+.05);
