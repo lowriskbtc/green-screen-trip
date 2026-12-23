@@ -676,72 +676,83 @@ float sdTrap(vec2 p,float r1,float r2,float he){
   float sg=(cb.x<0.&&ca.y<0.)?-1.:1.;
   return sg*sqrt(min(dot(ca,ca),dot(cb,cb)));
 }
+/* == stl == */
+/* Stealie: the same drawing, now sculpted. Every line of the design becomes a real height, lit as bone, chrome and enamel */
+void slD(vec2 q,out float dS,out float dB,out float dBo,out float dE,out float dN,out float dT,out float sd){
+  vec2 cc=vec2(0.,.04);float Rc=.375,yb=-.06,dCap=max(length(q-cc)-Rc,yb-q.y),dCh=(length((q-vec2(0.,-.1))/vec2(.33,.19))-1.)*.19;
+  vec2 jq=abs(q-vec2(0.,-.3))-vec2(.115,.06);float dJ=length(max(jq,0.))+min(max(jq.x,jq.y),0.)-.03,hk=clamp(.5+.5*(dJ-dCh)/.07,0.,1.);
+  dS=min(dCap,mix(dJ,dCh,hk)-.07*hk*(1.-hk));dB=max(length(q-cc)-(Rc-.042),(yb+.035)-q.y);
+  vec2 A=vec2(.29,.37),ax=normalize(vec2(-.52,-.42));float bt=dot(q-A,ax),bu=ax.x*(q.y-A.y)-ax.y*(q.x-A.x),L=.74,zg;
+  if(bt<.27)zg=mix(0.,.14,bt/.27);else if(bt<.34)zg=mix(.14,-.05,(bt-.27)/.07);else if(bt<.56)zg=mix(-.05,.10,(bt-.34)/.22);else if(bt<.62)zg=mix(.10,-.03,(bt-.56)/.06);else zg=mix(-.03,.04,clamp((bt-.62)/(L-.62),0.,1.));
+  sd=bu-zg;dBo=max(abs(sd)-mix(.085,.005,clamp(bt/L,0.,1.)),max(-bt-.2,bt-L));
+  vec2 e=vec2(abs(q.x),q.y)-vec2(.135,-.125);e*=rot(-.25);dE=(length(e/vec2(.09,.052))-1.)*.05;
+  vec2 n1=vec2(abs(q.x),q.y)-vec2(.024,-.205);n1*=rot(.35);dN=(length(n1/vec2(.017,.034))-1.)*.017;
+  vec2 tq=q-vec2(0.,-.31);dT=max(abs(tq.x)-.12,abs(tq.y)-.045);
+}
+float slB(float d,float w){float x=clamp(1.+d/w,0.,1.);return sqrt(1.-x*x+1e-5)*w;}
+float slH(vec2 q){
+  float dS,dB,dBo,dE,dN,dT,sd,r=length(q);slD(q,dS,dB,dBo,dE,dN,dT,sd);
+  float H1=0.;
+  float rg=abs(r-.440)-.021;if(rg<0.)return slB(rg,.021)*1.25;
+  if(dS<0.){
+    if(dB<0.){float bo=dBo<0.?slB(dBo,.030)*1.1+.006:0.;return -.012+bo+.035*(1.-dot(q-vec2(0.,.04),q-vec2(0.,.04))/.11);}
+    float d=max(dS,-dB);H1=slB(d,.024)+.10*smoothstep(0.,.17,-dS)*smoothstep(0.,.05,dB);
+    vec2 a=vec2(abs(q.x),q.y);
+    H1+=.030*exp(-dot(a-vec2(.225,-.185),a-vec2(.225,-.185))*180.)+.016*exp(-dE*dE*2600.)*smoothstep(-.005,.01,dE)-.085*smoothstep(.004,-.040,dE)-.040*smoothstep(.003,-.012,dN);
+    H1-=.020*exp(-dot(a-vec2(.165,-.262),a-vec2(.165,-.262))*420.);
+    if(dT<.004){vec2 tq=q-vec2(0.,-.31);float fx=abs(fract(tq.x/.04+.5)-.5)*2.,fy=abs(abs(tq.y)-.0225)/.0225;H1+=(.016*sqrt(max(1.-pow(1.-fx,4.)*1.,0.))*sqrt(max(1.-pow(fy,4.),0.))-.012)*smoothstep(.004,-.004,dT);}
+  }
+  return H1;
+}
+/* a room to reflect: dark floor with fire in it, a horizon, soft white panels, coloured strips that move */
+vec3 slE(vec3 r){
+  float y=r.y;vec3 c=mix(vec3(.02,.02,.035),vec3(.42,.50,.66),smoothstep(-.02,.75,y));
+  c+=vec3(1.15,.42,.09)*smoothstep(.02,-.75,y)*(.45+.55*B+.3*BT)*(.6+.7*n(r.xy*3.+vec2(0.,T*.8)));
+  c+=vec3(1.5,1.45,1.35)*smoothstep(.10,.0,max(abs(y-.62)-.14,abs(r.x+.25)-.42));
+  c+=pal(r.x*.5+T*.05)*smoothstep(.13,.0,abs(y-.16-.10*sin(r.x*3.+T*.5)))*1.1;return c;
+}
 vec3 stl(vec2 p){
-  float asp=R.x/R.y,k=min(1.,asp);
-  float sc=k*(1.+.05*B+.035*BT);
-  vec2 q=p/sc*rot(sin(T*.23)*.05);
-  float aa=1.6/(R.y*sc),R0=.44,lw=.0055;
+  float asp=R.x/R.y,k=min(1.,asp),sc=k*(1.+.05*B+.035*BT);
+  vec2 q=p/sc*rot(sin(T*.23)*.05);float aa=1.4/(R.y*sc),R0=.44;
   /* lava explosion behind */
   vec2 bp=p/k;float br=length(bp);vec2 dir=bp/max(br,1e-4);
-  float f1=fbm(dir*1.7+vec2(br*2.4-T*1.1,br*1.6-T*.75));
-  float f2=fbm(dir*4.5+vec2(br*5.-T*2.2,-br*3.+T*1.3));
+  float f1=fbm(dir*1.7+vec2(br*2.4-T*1.1,br*1.6-T*.75)),f2=fbm(dir*4.5+vec2(br*5.-T*2.2,-br*3.+T*1.3));
   float heat=max(f1*1.5+f2*.7-.8,0.)*1.25*smoothstep(1.35,.42,br)*(.55+B*.75+BT*.4);
-  heat+=exp(-max(br-R0,0.)*11.)*.22*(.5+B);
-  heat=min(heat,1.15);
-  vec3 c=fire(heat);
-  c=mix(c,(c.r+c.g)*.6*pal(heat*.4+.05),.22);
+  heat=min(heat+exp(-max(br-R0,0.)*11.)*.22*(.5+B),1.15);
+  vec3 c=fire(heat);c=mix(c,(c.r+c.g)*.6*pal(heat*.4+.05),.22);
   c+=vec3(1.,.6,.2)*exp(-abs(br-(R0+(1.-BT)*.8))*40.)*BT*1.1;
+  /* embers thrown outward */
+  for(int i=0;i<2;i++){float fi=float(i),an=atan(bp.y,bp.x)*(9.+fi*4.)/6.28318*2.,ia=floor(an),v=log(br+.05)*3.2-T*(.9+.3*fi),iv=floor(v);vec2 g=vec2(fract(an)-.5,fract(v)-.5);float hs=h(vec2(mod(ia,(9.+fi*4.)*2.),mod(iv,83.)+fi*17.));g-=(vec2(hs,fract(hs*17.3))-.5)*.6;c+=vec3(1.4,.62,.18)*step(.72-.2*H,hs)*smoothstep(.13,.0,length(g*vec2(1.6,.7)))*smoothstep(1.2,.5,br);}
   float r=length(q);
-  /* neon tube around the circle */
-  c+=pal(.62+T*.03)*exp(-max(r-R0,0.)*45.)*(.2+B*.45+BT*.4)*step(R0,r);
-  if(r<R0+.03){
-    vec2 cc=vec2(0.,.04);float Rc=.375,yb=-.06;
-    float dCap=max(length(q-cc)-Rc,yb-q.y);
-    float dCh=(length((q-vec2(0.,-.1))/vec2(.33,.19))-1.)*.19;
-    vec2 jq=abs(q-vec2(0.,-.3))-vec2(.115,.06);
-    float dJ=length(max(jq,0.))+min(max(jq.x,jq.y),0.)-.03;
-    float hk=clamp(.5+.5*(dJ-dCh)/.07,0.,1.);
-    float dFace=mix(dJ,dCh,hk)-.07*hk*(1.-hk);
-    float dS=min(dCap,dFace);
-    float dB=max(length(q-cc)-(Rc-.042),(yb+.035)-q.y);
-    vec2 A=vec2(.29,.37),ax=normalize(vec2(-.52,-.42));
-    float bt=dot(q-A,ax),bu=ax.x*(q.y-A.y)-ax.y*(q.x-A.x);
-    float L=.74,zg;
-    if(bt<.27)zg=mix(0.,.14,bt/.27);
-    else if(bt<.34)zg=mix(.14,-.05,(bt-.27)/.07);
-    else if(bt<.56)zg=mix(-.05,.10,(bt-.34)/.22);
-    else if(bt<.62)zg=mix(.10,-.03,(bt-.56)/.06);
-    else zg=mix(-.03,.04,clamp((bt-.62)/(L-.62),0.,1.));
-    float bw=mix(.085,.005,clamp(bt/L,0.,1.));
-    float sd=bu-zg;
-    float dBo=max(abs(sd)-bw,max(-bt-.2,bt-L));
-    float hot=dB<0.?(sd<0.?1.:0.):(q.x<0.?0.:1.);
-    vec3 ic=lavaC(q,hot);
-    float mS=smoothstep(aa,-aa,dS),mB=smoothstep(aa,-aa,dB);
-    vec3 W=vec3(1.,.97,.9)*(.88+.22*BT);
-    ic=mix(ic,W,mS*(1.-mB));
-    float mBo=smoothstep(aa,-aa,dBo)*mB;
-    ic=mix(ic,vec3(1.,1.,.95)*(1.15+BT*1.1+H*.35),mBo);
-    /* eyes, nose and teeth */
-    vec2 e=vec2(abs(q.x),q.y)-vec2(.135,-.125);e*=rot(-.25);
-    float dE=(length(e/vec2(.09,.052))-1.)*.05;
-    vec2 n=vec2(abs(q.x),q.y)-vec2(.024,-.205);n*=rot(.35);
-    float dN=(length(n/vec2(.017,.034))-1.)*.017;
-    vec3 eg=(q.x<0.?vec3(.15,.55,1.):vec3(1.,.35,.05))*(.25+H*1.3+BT*.9);
-    ic=mix(ic,vec3(.015)+eg*smoothstep(0.,-.05,dE),smoothstep(aa,-aa,dE));
-    ic=mix(ic,vec3(.015),smoothstep(aa,-aa,dN));
-    vec2 tq=q-vec2(0.,-.31);
-    float dT=max(abs(tq.x)-.12,abs(tq.y)-.045);
-    float gap=min(abs(fract(tq.x/.04+.5)-.5)*.04,abs(tq.y));
-    float lines=max(smoothstep(lw+aa,lw-aa,abs(dS)),smoothstep(lw+aa,lw-aa,abs(dB)));
-    lines=max(lines,smoothstep(lw+aa,lw-aa,abs(dBo))*mB);
-    lines=max(lines,smoothstep(lw+aa,lw-aa,abs(dE)));
-    lines=max(lines,smoothstep(lw+aa,lw-aa,abs(dT)));
-    lines=max(lines,smoothstep(lw*.7+aa,lw*.7-aa,gap)*step(dT,0.));
-    ic=mix(ic,vec3(.01),lines);
-    float mC=smoothstep(R0+aa,R0-aa,r);
-    c=mix(c,ic,mC);
-    c=mix(c,vec3(1.,.95,1.)*(.9+B*.6+BT*.6),smoothstep(lw*1.4+aa,lw*1.4-aa,abs(r-R0)));
+  c*=1.-.55*exp(-max(r-.461,0.)*26.);c+=pal(.62+T*.03)*exp(-max(r-.461,0.)*38.)*(.10+B*.30+BT*.25)*step(.461,r);
+  if(r<.463){
+    float dS,dB,dBo,dE,dN,dT,sd;slD(q,dS,dB,dBo,dE,dN,dT,sd);
+    float e=max(.0016,aa*.8),h0=slH(q),hx=slH(q+vec2(e,0.)),hy=slH(q+vec2(0.,e));vec2 g=vec2(hx-h0,hy-h0)/e;
+    float hot=dB<0.?(sd<0.?1.:0.):(q.x<0.?0.:1.),mB=smoothstep(aa,-aa,dB),mS=smoothstep(aa,-aa,dS)*(1.-mB),mBo=smoothstep(aa,-aa,dBo)*mB,mR=smoothstep(aa,-aa,abs(r-R0)-.021);
+    /* bone has a fine grain and hairline cracks */
+    float bg=fbm(q*34.),ck=smoothstep(.030,.0,abs(fbm(q*9.+3.)-.5))*smoothstep(.45,.65,n(q*5.+8.));
+    vec2 gb=(vec2(n(q*70.),n(q*70.+9.))-.5)*.16*mS;
+    vec3 N=normalize(vec3(-(g*.95+gb),1.)),V=normalize(vec3(-q*.55,1.)),rf=reflect(-V,N);
+    float la=T*.35;vec3 L=normalize(vec3(-.50+.25*sin(la),.62,.62)),HV=normalize(L+V);float df=max(dot(N,L),0.),fr=pow(1.-max(dot(N,V),0.),4.);
+    /* soft shadow cast by the higher parts */
+    float sh=1.;for(int i=1;i<5;i++){float t=float(i)*.013;sh=min(sh,1.-clamp((slH(q+L.xy*t)-h0-L.z*t*.9)*22.,0.,.75));}
+    float hm=(slH(q+vec2(.02,0.))+slH(q-vec2(.02,0.))+slH(q+vec2(0.,.02))+slH(q-vec2(0.,.02)))*.25,ao=clamp(1.-(hm-h0)*16.,.25,1.1);
+    /* enamel: the two halves, deep and glassy over moving lava */
+    vec3 en=lavaC(q+g*.02,hot);en=en*(.62+.95*df*sh)*ao+slE(rf)*(.05+.5*fr)+pow(max(dot(N,HV),0.),70.)*.55;
+    vec3 ic=en*(1.+.2*BT);
+    /* bone */
+    vec3 bn=mix(vec3(.86,.79,.66),vec3(1.,.96,.88),bg)*(1.-.45*ck);vec3 bc=bn*(.13+1.02*df*sh)*ao+bn*vec3(1.,.42,.12)*max(dot(N,normalize(vec3(.2,-.9,.25))),0.)*(.25+.45*B+.25*BT)+bn*pal(.6+T*.02)*max(dot(N,normalize(vec3(.9,.1,.3))),0.)*.28;
+    bc+=pow(max(dot(N,HV),0.),42.)*.38*sh+slE(rf)*fr*.35;bc*=1.-.55*smoothstep(-.0,-.002,dT)*(1.-smoothstep(.0,.0045,min(abs(fract((q.x)/.04+.5)-.5)*.04,abs(q.y+.31))));
+    ic=mix(ic,bc,mS);
+    /* eye sockets: dark, with a coal of light deep inside that follows the highs */
+    vec3 eg=(q.x<0.?vec3(.15,.55,1.):vec3(1.,.35,.05));float io=smoothstep(.004,-.028,dE);ic=mix(ic,ic*.05+eg*(smoothstep(-.012,-.05,dE)*(.35+1.5*H+1.0*BT)+.02),io*mS);
+    ic=mix(ic,ic*.08,smoothstep(.003,-.006,dN)*mS);
+    /* bolt and ring: polished chrome, the bolt charged from inside */
+    vec3 cr=slE(rf)*(.85+.5*fr)*mix(.6,1.,sh)+pow(max(dot(N,HV),0.),160.)*1.5;
+    ic=mix(ic,cr*.72+vec3(1.,.98,.92)*(.30+.75*BT+.35*H),mBo);
+    float gv=max(smoothstep(.0032+aa,.0,abs(dB)),max(smoothstep(.0032+aa,.0,abs(dBo))*mB,smoothstep(.004+aa,.0,abs(dS))));ic*=1.-.85*gv;
+    ic=mix(ic,cr*(.9+.25*BT)+pal(atan(q.y,q.x)*.159+T*.05)*.10,mR);
+    c=mix(c,ic,smoothstep(.461+aa,.461-aa,r));
   }
   return c;
 }
