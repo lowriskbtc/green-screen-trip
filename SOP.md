@@ -128,6 +128,7 @@ reaches it within 1–2 minutes, including on the streamer's machine.
 | 28 | Deep Sea | Off | One animal with a right way up, off-centre in some shots: mirroring fuses two of them (sheet checked 2026-12-22) |
 | 29 | Black Hole | Off | One tilted subject, brighter on the side turning toward you: mirroring breaks the disc at a seam (sheet checked 2026-12-22) |
 | 30 | Jungle | Off | A photograph with a direction: mirrored it stops looking real and the stream splits (sheet checked 2026-12-23) |
+| 31 | Fibonacci | Off | One spiral that turns one way: mirroring turns it into rings and hides the golden spiral (sheet checked 2026-12-23) |
 
 All rows were checked against `tools/mirror-sheet.js` sheets on 2026-12-12.
 Re-run the sheet whenever you change a scene.
@@ -170,6 +171,7 @@ Values ease in during the transition.
 | 28 | Deep Sea | .22 | .55 | 1 | A little trail suits the drifting tentacles; more glow would hide the ribs and organs |
 | 29 | Black Hole | .12 | .6 | 1 | Fine streaks in the disc need a short trail; the glow suits the hot inner edge |
 | 30 | Jungle | .04 | .34 | 1 | Almost no trail keeps the leaves sharp; low glow, or the mist turns milky |
+| 31 | Fibonacci | .06 | .5 | 1 | A short trail keeps the inlay and petal edges crisp |
 
 ## The Jungle scene's pictures (`jungle.js`)
 About 2 MB, so they sit in their own file, loaded when the scene is first shown (on a computer also in the background after 9 seconds).
