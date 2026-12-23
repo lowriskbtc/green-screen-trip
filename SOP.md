@@ -69,7 +69,8 @@ reaches it within 1–2 minutes, including on the streamer's machine.
    change doesn't wipe them. Fire uses the same solver (`fluid()` in the frame
    loop) on its own grid set, `FGS`; shader `fs8` carries heat (red) and smoke
    (green), and `BU` adds buoyancy from the heat and opens the top and bottom of
-   the box so hot air can rise through. All four only run
+   the box so hot air can rise through. Since 4.38 Fire draws its flames in
+   `fireS` and that simulation is switched off (`FLUID_FIRE`). The rest only run
    while the scene is on screen or fading out (`need(n)` in the frame loop).
    A new scene of this kind needs its own buffer and a `need()` block.
    **Hologram** is a particle scene: `HOLO` works out the dancer's joints on the CPU, shader `hvs` places every particle
@@ -98,7 +99,7 @@ reaches it within 1–2 minutes, including on the streamer's machine.
 | # | Scene | Best | Why |
 |---|---|---|---|
 | 0 | Mandala | Off | Already a kaleidoscope; extra mirroring adds nothing |
-| 1 | Tunnel | Quad | Radial; quad symmetry tightens it |
+| 1 | Tunnel | Off | A real 3D tunnel with bends; mirroring would cut the bends in half |
 | 2 | Spiral | Off | Mirroring cancels the spiral's rotation |
 | 3 | Melt | Mirror | Organic; the mirror makes Rorschach shapes with no seam |
 | 4 | Fractal | Mirror | Symmetric flythrough looks better |
@@ -141,8 +142,8 @@ Values ease in during the transition.
 | # | Scene | Trails | Glow | Speed | Why |
 |---|---|---|---|---|---|
 | 0 | Mandala | .35 | .6 | .9 | Fine kaleidoscope detail; light trails |
-| 1 | Tunnel | .55 | .55 | 1.1 | Motion trails suit the warp; lower glow stops white blowout |
-| 2 | Spiral | .5 | .6 | 1 | Balanced |
+| 1 | Tunnel | .12 | .55 | 1 | The ribs and veins carry fine detail; long trails smear it |
+| 2 | Spiral | .35 | .55 | 1 | Shorter trails keep the fine weave readable |
 | 3 | Melt | .65 | .5 | .8 | Liquid smear; slow and syrupy |
 | 4 | Fractal | .45 | .75 | 1 | Neon edges glow; medium trails |
 | 5 | Coral | .25 | .35 | .8 | Already bright and soft; less glow keeps contrast |
@@ -157,7 +158,7 @@ Values ease in during the transition.
 | 14 | Hyperbolic | .2 | .45 | 1 | Thin neon edges; more glow washes out the center |
 | 15 | Alive | .15 | .45 | 1 | Speed sets simulation steps per frame; low glow keeps the cells defined |
 | 16 | Oil | .1 | .45 | 1 | The oil already persists in its own buffer; trails would smear the sharp oil edges |
-| 17 | Fire | .1 | .6 | 1 | The simulation already carries the motion; extra glow gives the flames their bloom without washing them out |
+| 17 | Fire | .1 | .6 | 1 | The flames already carry the motion; extra glow gives the flames their bloom without washing them out |
 | 18 | Storm | .2 | .7 | 1 | Glow makes the bolts and lit clouds bloom; light trails let each flash linger like an afterimage |
 | 19 | Stage | .12 | .75 | 1 | Glow makes the lasers and blinders bloom in the haze; a little trail smooths the sweeping beams without smearing the crowd |
 | 20 | Logo | .08 | .35 | 1 | Low glow keeps the chrome crisp and high-contrast; almost no trail so the letters stay sharp when they pump |
@@ -192,3 +193,9 @@ Apart from Jungle (below), the app stays one file, so these two images are embed
   background, keep the same tile order and size, and re-encode the strip as WebP
   (about 165 KB). The pop-up timing and placement live in `ctaVals()` and the frame loop.
 
+## Undoing the 4.38 scene upgrades
+
+Version 4.38 rebuilt 12 scenes and moved the Volcano camera back, each scene in its own commits.
+
+- One scene: `git log --oneline` shows the commits starting with its name (`Storm: ...`; Stage and Rainbow Highway have more than one). `git revert` them, newest first, which brings the old one back and leaves the rest. Then put its row in this file and in `README.md` back too.
+- Everything: the branch `backup-2026-12-23-v4.37` is an exact copy of 4.37. Don't change that branch.
