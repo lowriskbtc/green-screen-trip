@@ -911,18 +911,37 @@ vec3 hypS(vec2 p){
   return mix(bg,col,smoothstep(1.,.985,r0));
 }
 float rdB(vec2 g){vec4 t=texture2D(RS,(g+.5)/RG);return t.b+t.a/255.;}
+/* == rdS == */
+/* Alive: the growing pattern (a real reaction-diffusion simulation) as wet, raised flesh: soft light inside, a slick skin, glowing
+   nuclei, and a second, deeper layer moving underneath */
+float rdV(vec2 g){g-=.5;vec2 i=floor(g),f=fract(g);f=f*f*(3.-2.*f);return mix(mix(rdB(i),rdB(i+vec2(1.,0.)),f.x),mix(rdB(i+vec2(0.,1.)),rdB(i+1.),f.x),f.y);}
 vec3 rdS(vec2 p){
-  vec2 g=gl_FragCoord.xy/R*RG-.5,i=floor(g),f=fract(g);
-  float b00=rdB(i),b10=rdB(i+vec2(1.,0.)),b01=rdB(i+vec2(0.,1.)),b11=rdB(i+vec2(1.,1.));
-  float v=mix(mix(b00,b10,f.x),mix(b01,b11,f.x),f.y);
-  vec2 gr=vec2(mix(b10-b00,b11-b01,f.y),mix(b01-b00,b11-b10,f.x));
-  float t=smoothstep(.06,.34,v);
-  vec3 n=normalize(vec3(-gr*9.,1.));
-  vec3 col=mix(vec3(.01,.008,.02)+pal(.75+HUE)*.05,pal(t*.75+HUE+T*.015+v*.4),t);
-  col*=.55+.6*max(dot(n,normalize(vec3(-.4,.5,.75))),0.);
-  col+=vec3(1.,.95,.9)*pow(max(dot(n,normalize(vec3(-.2,.3,1.))),0.),28.)*t*.55;
-  col+=pal(.12+HUE)*length(gr)*6.*(.4+H*.8);
-  return col*(.85+B*.35+BT*.2);
+  vec2 g=gl_FragCoord.xy/R*RG;const float e=1.1;
+  float v=rdV(g),x1=rdV(g+vec2(e,0.)),x0=rdV(g-vec2(e,0.)),y1=rdV(g+vec2(0.,e)),y0=rdV(g-vec2(0.,e));
+  float wx=(rdV(g+vec2(3.5,2.))+rdV(g+vec2(-3.5,2.))+rdV(g-vec2(0.,4.)))*1.333;
+  float hh=smoothstep(.03,.33,v),ao=clamp(1.25-wx*.95+v*1.6,.25,1.);
+  vec2 gr=vec2(x1-x0,y1-y0);
+  /* tissue grain only on the raised parts */
+  vec2 gp=p*46.;float gn=n(gp),gx=n(gp+vec2(.35,0.))-gn,gy=n(gp+vec2(0.,.35))-gn;
+  vec3 N=normalize(vec3(-gr*8.5-vec2(gx,gy)*.55*hh,1.)),V=vec3(0.,0.,1.);
+  vec2 lo=.55*vec2(sin(T*.21),cos(T*.17));vec3 L=normalize(vec3(lo-p*.6+vec2(-.25,.45),.75)),L2=normalize(vec3(-lo-p*.4,.45));
+  float reg=fbm(p*1.35+vec2(T*.03,-T*.02)),lv=spec(clamp(length(p)*.95,0.,1.));reg=reg*1.7-.35;
+  vec3 A=pal(reg*1.5+T*.012),A2=pal(reg*1.5+.38+hh*.2),A3=pal(reg*1.5+.70);
+  A=max(mix(vec3(dot(A,vec3(.3,.5,.2))),A,1.5),0.);A2=max(mix(vec3(dot(A2,vec3(.3,.5,.2))),A2,1.5),0.);
+  /* the deep layer: slow glowing veins far below */
+  vec2 dq=p*2.3+vec2(fb3(p*2.+T*.07),fb3(p*2.-T*.06+4.))*1.5;float dv=pow(1.-abs(fbm(dq)*2.-1.),7.);
+  vec3 deep=(A3+.4*A2)*(.10+1.25*dv*(.5+.8*M))*(.45+.55*ao)+vec3(.008,.006,.016);
+  float df=max(dot(N,L),0.),d2=max(dot(N,L2),0.),wr=max((dot(N,L)+.45)/1.45,0.);
+  vec3 skin=A*(.08+.70*df*ao+.20*wr)+A2*.30*d2*ao+A2*A2*(.30+1.15*lv)*pow(hh,3.)*.62;       /* light held inside the thick parts */
+  float core=smoothstep(.30,.40,v);skin+=(A2+.18)*core*(.22+.9*lv+.35*BT);
+  vec3 c=mix(deep*(1.-.55*smoothstep(.0,.10,v)*(1.-hh)),skin,smoothstep(.12,.55,hh));
+  float ed=smoothstep(.15,.45,hh)*smoothstep(.95,.55,hh);c+=pal(reg*1.5+.55+N.x*.4+N.y*.3)*ed*(.16+.55*H+.18*B);
+  /* wet shine */
+  vec3 H1=normalize(L+V),H2=normalize(L2+V);float fr=pow(1.-N.z,2.);
+  c+=vec3(1.,.97,.94)*(pow(max(dot(N,H1),0.),110.)*1.1+pow(max(dot(N,H1),0.),18.)*.10)*smoothstep(.1,.5,hh)+A3*pow(max(dot(N,H2),0.),50.)*.5*smoothstep(.1,.5,hh)+A2*fr*.35*hh;
+  /* the kick runs through it as a wave */
+  c+=A2*exp(-pow((length(p)-(1.-BT)*1.3)*6.,2.))*BT*.55*(.25+hh);
+  return c*(.95+.22*B)*(1.-.28*dot(p,p));
 }
 uniform sampler2D OS;
 /* ---- Storm ---- */
