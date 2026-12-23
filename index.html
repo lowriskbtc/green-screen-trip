@@ -514,8 +514,13 @@ vec3 gal(vec2 p){
   float sarm=pow(.5+.5*cos(2.*arm),2.5);
   float dust=fbm(g*2.6+vec2(cos(arm),sin(arm))*.6+T*.02);
   float disk=exp(-r*1.35);
-  c+=pal(r*.55+dust*.9+.1)*(sarm*.95+.12)*dust*disk*(.75+M*.8);
-  c+=stars(g*rot(T*.02),30.,.8,4.)*sarm*disk*1.5;
+  /* gas clouds in the arms: folded, lit from the middle, with pink star nurseries and dark lanes */
+  vec2 nq=g*2.1*rot(T*.012);vec2 nw=vec2(fb3(nq*1.4+T*.02),fb3(nq*1.4+5.3-T*.017))-.5;float ne=fbm(nq*1.7+nw*2.6),nf=1.-abs(fbm(nq*3.6+nw*3.2+9.)*2.-1.);
+  float cl=(sarm*.95+.14)*disk;vec3 nc=pal(r*.55+ne*.8+.1);nc=max(mix(vec3(dot(nc,vec3(.3,.5,.2))),nc,1.35),0.);
+  c+=nc*cl*(ne*.75+.75*nf*nf*ne)*(1.05+M*1.0);
+  c+=pal(.85+ne*.3)*pow(smoothstep(.52,.86,ne),2.)*sarm*disk*(1.1+1.5*M);
+  c+=pal(.5+dust)*pow(dust,3.)*.10;c*=1.-.62*smoothstep(.62,.95,nf)*sarm*disk*smoothstep(.12,.3,r);
+  c+=stars(g*rot(T*.02),30.,.8,4.)*sarm*disk*1.5+stars(g*rot(T*.02),74.,.62,14.)*(sarm+.15)*disk*1.5;
   c*=1.-.4*smoothstep(.5,.8,fbm(g*5.5-T*.015))*sarm*disk;
   for(int k=0;k<3;k++){
     float fk=float(k);
@@ -536,10 +541,10 @@ vec3 gal(vec2 p){
     }
   }
   float rs=length(p),as=atan(p.y,p.x);
-  float sunR=.065+B*.022+BT*.01;
+  float sunR=.094+B*.020+BT*.008;
   vec3 sunC=mix(vec3(1.,.82,.5),pal(T*.05+.15),.3);
   float flare=fbm(vec2(as*2.5,rs*7.-T*1.3))+.25*fbm(vec2(as*9.,T*.5));
-  c+=sunC*exp(-max(rs-sunR,0.)*(19.-B*6.-BT*3.))*(.25+B*.7+BT*.45)*(.65+.7*flare);
+  c+=sunC*exp(-max(rs-sunR,0.)*(19.-B*6.-BT*3.))*(.18+B*.45+BT*.3)*(.65+.7*flare);
   c+=sunC*exp(-rs*rs*1.6)*(.04+B*.07);
   for(int i=0;i<6;i++){
     float fi=float(i);
@@ -554,7 +559,14 @@ vec3 gal(vec2 p){
     if(gp.y>0.)pr*=smoothstep(sunR*.7,sunR*1.3,length(pp));
     if(gp.y>0.)c=planet(c,p,pp,pr,fi,lt,vec2(0.));
   }
-  c+=sunC*1.1*smoothstep(sunR,sunR*.85,rs)*(1.+.25*flare);
+  /* the sun: a boiling ball with granules, dark spots, a darker edge, and loops of fire standing on the rim */
+  if(rs<sunR*1.02){vec2 sq=p/sunR;float zz=sqrt(max(1.-dot(sq,sq),0.));vec2 su=vec2(asin(clamp(sq.x/max(sqrt(1.-sq.y*sq.y),.05),-1.,1.))+T*.06,asin(clamp(sq.y,-1.,1.)));
+    float g1=fbm(su*5.+vec2(fbm(su*4.+T*.12),fbm(su*4.-T*.1+7.))*1.6),g2=1.-abs(n(su*17.+g1*3.+T*.35)*2.-1.),sp=smoothstep(.30,.42,fb3(su*1.9+3.));
+    float ht=(.34+.62*g1+.22*g2)*mix(.5,1.,sp)*(.50+.62*zz)*(1.+.25*B);
+    vec3 sc=vec3(1.,.30,.04)*smoothstep(.0,.55,ht)*1.25+vec3(.2,.55,.10)*smoothstep(.35,.85,ht)+vec3(.0,.18,.50)*smoothstep(.72,1.15,ht);
+    c=mix(c,mix(sc,sc*(.5+sunC),.35)*.80,smoothstep(sunR*1.02,sunR*.97,rs));}
+  float lp=pow(fbm(vec2(as*3.+sin(as*2.+T*.1),(rs/sunR-1.)*2.6-T*.16)),2.2)*exp(-max(rs/sunR-1.,0.)*3.6)*smoothstep(.97,1.03,rs/sunR);
+  c+=vec3(1.,.34,.08)*lp*(3.4+2.6*B)+sunC*exp(-abs(rs/sunR-1.)*16.)*.55;
   for(int i=0;i<6;i++){
     float fi=float(i),orr=.19+fi*.105;
     float lt=exp(-mod(BC-fi,6.)*.85)*(.45+.85*BT);
