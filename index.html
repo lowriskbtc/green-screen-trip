@@ -1146,7 +1146,7 @@ vec3 stageS(vec2 p){
   for(int k=0;k<6;k++){float fk=float(k)/5.,base=k==5?-.515:stY-.055-.24*fk*fk-.05*fk,sc=46.-35.*sqrt(fk);
     if(p.y>base+2.6/sc)continue;
     vec3 m=crowdJ(p,float(k)+1.,base,sc,.30+.22*fk);
-    vec3 sh=mix(vec3(.022,.018,.024)+air*1.1+c*.12,vec3(.004),pow(fk,.6))+rim*mix(.35,.05,fk)+(rim*2.2+air*2.)*m.z*.75;
+    vec3 sh=mix(vec3(.022,.018,.024)+air*1.1+c*.12,vec3(.004),pow(fk,.6))+rim*mix(.35,.05,fk)+(rim*2.2+air*2.)*m.z*mix(.75,.16,fk);
     sh=mix(sh,stV((p-vec2(0.,.1))*7.,md,0.)*.30+vec3(.10,.12,.17),m.y);c=mix(c,sh,m.x);}
   return c;
 }
