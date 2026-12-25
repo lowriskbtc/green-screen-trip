@@ -131,6 +131,7 @@ reaches it within 1–2 minutes, including on the streamer's machine.
 | 30 | Jungle | Off | A photograph with a direction: mirrored it stops looking real and the stream splits (sheet checked 2026-12-23) |
 | 31 | Fibonacci | Off | One spiral that turns one way: mirroring turns it into rings and hides the golden spiral (sheet checked 2026-12-23) |
 | 32 | Sacred Geometry | Off | Already symmetric; mirroring breaks the turning crystal and the drawing's own geometry (sheet checked 2026-12-23) |
+| 33 | Crystal Temple | Off | A place with one sun: Mirror makes two suns and Quad hides the sun (sheet checked 2026-12-25) |
 
 All rows were checked against `tools/mirror-sheet.js` sheets on 2026-12-12.
 Re-run the sheet whenever you change a scene.
@@ -175,6 +176,7 @@ Values ease in during the transition.
 | 30 | Jungle | .04 | .34 | 1 | Almost no trail keeps the leaves sharp; low glow, or the mist turns milky |
 | 31 | Fibonacci | .06 | .5 | 1 | A short trail keeps the inlay and petal edges crisp |
 | 32 | Sacred Geometry | .12 | .55 | 1 | Low trails keep the thin gold lines sharp; a little glow for the crystal's heart |
+| 33 | Crystal Temple | .08 | .45 | 1 | Short trails keep the glitter as points; the glow is for the sun |
 
 ## The Jungle scene's pictures (`jungle.js`)
 About 2 MB, so they sit in their own file, loaded when the scene is first shown (on a computer also in the background after 9 seconds).
