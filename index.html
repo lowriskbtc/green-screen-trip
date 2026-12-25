@@ -3001,7 +3001,7 @@ vec3 wP(vec2 u,vec2 w,mat3 K,float id){
   vec2 g=u/.56;float ro=floor(g.y);g.x+=.5*mod(ro,2.);vec2 i=floor(g),f=fract(g)-.5;float W=max(w.x,w.y)/.56,r1=h(i+id*7.),lv=spec(.04+.8*r1),r=length(f);
   float x=r*(7.6-1.6*lv)-XC.w*(r1<.5?.5:.8)-r1*4.;vec3 c=wSw(x,W*7.6,K,.10)*(.45+.75*lv);
   c=mix(c,(r1<.5?K[1]:K[0])*(.35+1.1*lv),wL(r-.05-.075*lv,W));c=mix(c,K[0]*.75+.12,wL(abs(r-.445)-.016,W)*.8);
-  vec2 cr=.5-abs(f);float dm=cr.x+cr.y;
+  vec2 cr=.5-abs(f);float dm=.5-abs(abs(f.x)-.25)+cr.y;
   vec3 o=wSw(dm*9.+XC.w*.5,W*12.,K,.9)*.55;return mix(c,o,wL(.475-r,W));
 }
 /* one leaf of the doors. u: 0 at the hinge, 1 at the middle; y: height */
